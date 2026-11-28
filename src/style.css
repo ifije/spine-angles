@@ -444,3 +444,8 @@ button.big { min-height: 52px; padding: 0 22px; font-size: 17px; border-radius: 
 }
 .notyet-head .chev { position: static; transform: none; transition: transform 0.15s; }
 .notyet-head .chev.open { transform: rotate(90deg); }
+
+/* Four in the Tools chooser since Enhance: a little narrower on small screens, so it still fits a 320-point screen. */
+@media (max-width: 360px) {
+  #tools #tool-menu button { flex-basis: 66px; }
+}

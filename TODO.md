@@ -19,6 +19,7 @@ See [PLAN.md](PLAN.md) for the full plan. Live at https://ifije.github.io/spine-
 - [x] Undo, delete, clear
 - [x] Cobb, Angle and Slope hide the other lines while one is out, as the PSO does (0.8.2)
 - [x] Export annotated image; copy results
+- [x] Enhance (in Tools): swipe down the spine; local contrast (CLAHE) worked out from a strip along the line, for viewing only (0.9.0)
 
 ## Phase 2 — Guided sagittal workflow
 - [x] Landmark prompts with skip, grouped by region

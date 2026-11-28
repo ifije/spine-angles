@@ -10,6 +10,7 @@ import {
   moveFeaturesThrough, moveLinesThrough, discOutline, distToOutline, cageClash,
 } from './osteotomy'
 import { loadPhoto, rotate90, flipH, toneCss, Tone } from './image'
+import { enhanceStrip, stripBox, stripWidthFrom } from './enhance'
 import { exportView, resultsClipboard, copyResults, saveLabels, fileStamp } from './export'
 import { buildLabels, hasLabels, readLabels } from './labels'
 import {
@@ -319,6 +320,7 @@ function draw() {
   else if (!planTool(tool)) drawOverlay(octx, M, shownDoc(), { k: 1, selected, selectedFeature, sag: shownSagittal(), focus })
   if (!measureTool(tool)) drawPlanMarks(octx, M, 1, true)
   if (loupeAt) drawLoupe()
+  enhanceDraw()
 }
 
 function drawLoupe() {
@@ -353,6 +355,7 @@ function drawLoupe() {
     }
     lo.stroke()
   }
+  enhanceOnto(li)
 }
 
 function resize() {
@@ -1795,6 +1798,7 @@ function refresh() {
   $('btn-tools').classList.toggle('on', !toolMenu.hidden || tool === 'cobb' || tool === 'angle3' || tool === 'slope')
   document.querySelectorAll<HTMLElement>('#plane-tabs [data-plane]').forEach((b) => b.classList.toggle('on', b.dataset.plane === plane))
   $('empty').hidden = has
+  enhanceRefresh()
   if (sheet === 'results') renderResults()
   if (sheet === 'guided') renderGuided()
   requestDraw()
@@ -2461,6 +2465,188 @@ document.addEventListener('keydown', (e) => {
     deleteFeature(selectedFeature)
   }
 })
+
+// ---------------------------------------------------------------- Enhance: local contrast along the spine
+
+// Tools, Enhance: one finger swiped down the spine draws a strip about 2.5 vertebral bodies wide; on lifting it, the strip
+// gets local contrast worked out from its own pixels (enhance.ts). Two fingers still zoom and pan. For the eye only: the
+// photo, the guess, saved labels and the shared picture do not change. Enhance chosen again turns it off; a new photo,
+// Rotate or Flip removes it (it belongs to the photo it was made from). Start-up may refresh before this section has run,
+// so everything here waits for `enhanceReady`.
+// eslint-disable-next-line no-var
+var enhanceReady: boolean | undefined
+/** The sagittal endplates whose lengths set the strip's width. */
+const ENDPLATES: FeatureId[] = ['s1', 'l4', 'l1', 't12', 't4', 't1', 'c7', 'c2']
+let enhanceArmed = false
+/** The tool that was out when Enhance was chosen: choosing another one puts Enhance away. */
+let enhanceWith: Tool = null
+let swipe: { id: number; pts: Pt[]; start: Pt; last: Pt; client: Pt; width: number; moved: boolean } | null = null
+let enhanced: { photo: HTMLCanvasElement; canvas: HTMLCanvasElement; x: number; y: number } | null = null
+let replaying = false
+
+const enhanceBtn = document.createElement('button')
+enhanceBtn.dataset.tool = 'enhance'
+enhanceBtn.setAttribute('role', 'menuitem')
+enhanceBtn.setAttribute('aria-label', 'Enhance: swipe down the spine to bring out the vertebrae')
+enhanceBtn.innerHTML =
+  '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></svg>Enhance'
+// In the Tools chooser; on the bar if there is no chooser.
+;(document.getElementById('tool-menu') ?? $('tools')).append(enhanceBtn)
+
+/** The strip's width in photo pixels: 1.8 times the median endplate on the photo, or a quarter of the width on screen. */
+function swipeWidth(): number {
+  const fromPlates = stripWidthFrom(ENDPLATES.map((id) => doc.features[id] ?? []))
+  return Math.max(20, Math.min(fromPlates ?? (0.25 * W) / view.s, 0.6 * Math.min(src!.width, src!.height)))
+}
+
+const enhancedShown = () => !!enhanced && enhanced.photo === src && !shownCuts().length
+
+/** The enhanced strip on the photo; while Enhance waits for its swipe, only the swipe on the overlay. */
+function enhanceDraw() {
+  if (!enhanceReady || !src) return
+  if (enhancedShown()) ictx.drawImage(enhanced!.canvas, enhanced!.x, enhanced!.y)
+  if (!enhanceArmed) return
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  octx.clearRect(0, 0, W, H)
+  if (!swipe || swipe.pts.length < 2) return
+  const M = viewMat()
+  const pts = swipe.pts.map((p) => apply(M, p))
+  octx.lineCap = 'round'
+  octx.lineJoin = 'round'
+  for (const [color, width] of [['rgba(255, 196, 0, 0.22)', swipe.width * view.s], ['rgba(255, 196, 0, 0.9)', 2]] as const) {
+    octx.strokeStyle = color
+    octx.lineWidth = width
+    octx.beginPath()
+    pts.forEach((p, i) => (i ? octx.lineTo(p.x, p.y) : octx.moveTo(p.x, p.y)))
+    octx.stroke()
+  }
+}
+
+/** The same in the magnifier (its context is already set to the magnified view). */
+function enhanceOnto(c: CanvasRenderingContext2D) {
+  if (enhanceReady && enhancedShown()) c.drawImage(enhanced!.canvas, enhanced!.x, enhanced!.y)
+}
+
+function enhanceRefresh() {
+  if (!enhanceReady) return
+  if (enhanced && enhanced.photo !== src) enhanced = null
+  if (enhanceArmed && (!src || tool !== enhanceWith)) {
+    enhanceArmed = false
+    swipe = null
+  }
+  enhanceBtn.classList.toggle('on', enhanceArmed || !!enhanced)
+  if (enhanceArmed) document.getElementById('btn-tools')?.classList.add('on')
+}
+
+/** The strip along the swiped line, enhanced and kept for this photo. */
+function enhanceAlong(pts: Pt[], width: number) {
+  enhanceArmed = false
+  const photo = src
+  const box = photo && stripBox(pts, width, photo.width, photo.height)
+  if (!photo || !box) {
+    refresh()
+    return toast('That line was off the photo')
+  }
+  const data = photo.getContext('2d')!.getImageData(box.x, box.y, box.w, box.h)
+  const rgba = enhanceStrip(data.data, box, pts, width, Math.max(1, 0.0004 * Math.max(photo.width, photo.height)))
+  const canvas = document.createElement('canvas')
+  canvas.width = box.w
+  canvas.height = box.h
+  canvas.getContext('2d')!.putImageData(new ImageData(rgba, box.w, box.h), 0, 0)
+  enhanced = { photo, canvas, x: box.x, y: box.y }
+  refresh()
+}
+
+enhanceBtn.addEventListener('click', () => {
+  if (!src) return toast('Choose a photo first')
+  if (enhanceArmed) {
+    enhanceArmed = false
+    swipe = null
+    return refresh()
+  }
+  if (enhanced && enhanced.photo === src) {
+    enhanced = null
+    refresh()
+    return toast('Enhance off')
+  }
+  // The swipe is on the photo as it is: a plan that moves the picture is put back first, as for placing points.
+  openPlan()
+  enhanceArmed = true
+  enhanceWith = tool
+  refresh()
+  toast('Swipe one finger down the middle of the spine, over the part you want to see')
+})
+
+// While Enhance waits, one finger on the photo draws the line; these listeners see it before the photo's own, which
+// never do. A second finger means zoom or pan after all: the first is handed to the photo's own listeners.
+stage.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!enhanceReady || !enhanceArmed || !src || replaying || e.target !== cvOverlay) return
+    if (document.getElementById('tool-menu')?.hidden === false) return
+    if (swipe) {
+      const first = swipe
+      swipe = null
+      replaying = true
+      try {
+        cvOverlay.dispatchEvent(new PointerEvent('pointerdown', {
+          pointerId: first.id, clientX: first.client.x, clientY: first.client.y, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true,
+        }))
+      } finally {
+        replaying = false
+      }
+      requestDraw()
+      return
+    }
+    e.stopPropagation()
+    e.preventDefault()
+    try {
+      cvOverlay.setPointerCapture(e.pointerId)
+    } catch {
+      /* capture is a nicety */
+    }
+    const p = eventPos(e)
+    swipe = { id: e.pointerId, pts: [invert(viewMat(), p)], start: p, last: p, client: { x: e.clientX, y: e.clientY }, width: swipeWidth(), moved: false }
+    requestDraw()
+  },
+  true,
+)
+stage.addEventListener(
+  'pointermove',
+  (e) => {
+    if (!swipe || e.pointerId !== swipe.id) return
+    e.stopPropagation()
+    const p = eventPos(e)
+    swipe.client = { x: e.clientX, y: e.clientY }
+    if (dist(p, swipe.last) < 2) return
+    swipe.last = p
+    swipe.moved ||= dist(p, swipe.start) > 8
+    swipe.pts.push(invert(viewMat(), p))
+    requestDraw()
+  },
+  true,
+)
+function swipeEnd(e: PointerEvent) {
+  if (!swipe || e.pointerId !== swipe.id) return
+  e.stopPropagation()
+  const s = swipe
+  swipe = null
+  const M = viewMat()
+  const onScreen = s.pts.slice(1).reduce((sum, p, i) => sum + dist(apply(M, p), apply(M, s.pts[i])), 0)
+  if (e.type === 'pointerup' && s.moved && onScreen >= 40) return enhanceAlong(s.pts, s.width)
+  if (e.type === 'pointerup') toast('Swipe one finger down the spine; two fingers zoom and pan')
+  requestDraw()
+}
+stage.addEventListener('pointerup', swipeEnd, true)
+stage.addEventListener('pointercancel', swipeEnd, true)
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && enhanceReady && enhanceArmed) {
+    enhanceArmed = false
+    swipe = null
+    refresh()
+  }
+})
+enhanceReady = true
 
 syncAdjustInputs()
 refresh()

@@ -99,6 +99,10 @@ While the PSO or Cage tool is out, the landmarks and measurements are hidden so 
 - **Clear** (top bar) removes everything. In Results, each section has its own Clear. To remove one landmark, tap it on the image and choose Delete.
 - Swipe a bottom panel down to close it.
 
+### Enhance (in Tools)
+
+Hard-to-see vertebrae, such as T1 to T4 under the shoulders, can be brought out. Choose **Enhance** in Tools and swipe one finger down the middle of the spine, over the part you want to see; two fingers still zoom and pan. When you lift your finger, a strip about two and a half vertebral bodies wide along your line gets local contrast worked out from that strip alone (the grey levels are smoothed a little first); the rest of the photo is unchanged. Choose Enhance again to turn it off. It is for viewing only: the photo, the automatic guess, saved labels and the shared picture leave it out. A new photo, Rotate or Flip removes it.
+
 ### Getting results out
 
 - **Share** saves or sends exactly what is on screen, with the values printed underneath. Pan or zoom first to keep a patient name out of frame.
