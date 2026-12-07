@@ -1060,7 +1060,9 @@ async function runGuess() {
     }
     if (!n && !stale.length) undoStack.pop() // nothing changed, so there is nothing to undo
     if (wanted === want) wanted = null
-    toast(n ? `${n} landmark${n > 1 ? 's' : ''} guessed. Drag to adjust; tap one to delete it.` : 'Nothing was found to place on this photo')
+    // The longer message stays longer (about 4.5 s), so that its last sentence can be read.
+    if (n) toast(`${n} landmark${n > 1 ? 's' : ''} guessed. Drag to adjust; tap one to delete it. The full list is in Results.`, 4500)
+    else toast('Nothing was found to place on this photo')
   } catch (err) {
     if (token === guessToken && !(err instanceof NotOffered)) guessFailure = failureText(err, stage)
   } finally {
@@ -1342,8 +1344,8 @@ cvOverlay.addEventListener('wheel', (e) => {
 // Stop Safari's page-level pinch and rubber-band scrolling; the sheet still scrolls.
 document.addEventListener('gesturestart', (e) => e.preventDefault())
 document.addEventListener('touchmove', (e) => {
-  // The PSO's closing slider sits in the hint bar on the photo, and needs its drag.
-  if (!(e.target as Element).closest?.('#sheet, #hint input[type="range"]')) e.preventDefault()
+  // The PSO's closing slider sits in the hint bar on the photo, and needs its drag; How to use scrolls.
+  if (!(e.target as Element).closest?.('#sheet, #help, #hint input[type="range"]')) e.preventDefault()
 }, { passive: false })
 
 // ---------------------------------------------------------------- UI
@@ -1903,12 +1905,13 @@ function refresh() {
 }
 
 let toastTimer = 0
-function toast(msg: string) {
+/** A short message over the photo (and over How to use), for `ms` milliseconds. */
+function toast(msg: string, ms = 2400) {
   const t = $('toast')
   t.textContent = msg
   t.hidden = false
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => (t.hidden = true), 2400)
+  toastTimer = window.setTimeout(() => (t.hidden = true), ms)
 }
 
 function applyTone() {
@@ -2764,6 +2767,96 @@ enhanceReady = true
 
 // Temporary: which release is on screen (a phone keeps an offline copy that changes only when it is opened afresh).
 $('version-tag').textContent = `v${__APP_VERSION__}`
+
+// ---------------------------------------------------------------- How to use
+
+// A page over the whole app, opened from the start screen or the foot of Results. Its content is in index.html, made from
+// src/help.json (scripts/make_guide.mjs); here it is only opened and closed, its version filled in, and the guide copied.
+// Opening it adds a step to the browser's history, so the Back gesture closes it; Done and Escape go back that step.
+const help = $('help')
+let helpFocus: HTMLElement | null = null
+$('help-version').textContent = __APP_VERSION__
+
+function openHelp() {
+  if (!help.hidden) return
+  helpFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  help.hidden = false
+  $('help-body').scrollTop = 0
+  try {
+    history.pushState({ spineAnglesHelp: true }, '')
+  } catch {
+    /* no history step: Done and Escape still close it */
+  }
+  $('btn-help-done').focus({ preventScroll: true })
+}
+
+/** Closed: back to what was showing, with the focus where it was. */
+function hideHelp() {
+  help.hidden = true
+  helpFocus?.focus({ preventScroll: true })
+  helpFocus = null
+}
+
+function closeHelp() {
+  if (help.hidden) return
+  if ((history.state as { spineAnglesHelp?: boolean } | null)?.spineAnglesHelp) history.back() // popstate hides it
+  else hideHelp()
+}
+
+// A page reloaded on the help's history step starts without the page open; the step is spent.
+if ((history.state as { spineAnglesHelp?: boolean } | null)?.spineAnglesHelp) history.replaceState(null, '')
+window.addEventListener('popstate', () => {
+  if (!help.hidden) hideHelp()
+})
+$('btn-help-start').addEventListener('click', openHelp)
+$('btn-help-results').addEventListener('click', openHelp)
+$('btn-help-done').addEventListener('click', closeHelp)
+// While it is open, keys are for it alone (nothing reaches the photo beneath); Escape closes it.
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (help.hidden) return
+    e.stopPropagation()
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      closeHelp()
+    }
+  },
+  true,
+)
+
+/**
+ * Copy the guide: the whole guide as text, the same as llms-full.txt, composed here from the README and src/help.json as
+ * they were built into the app (loaded only now, and kept in the offline copy), with this version and its build date.
+ */
+async function guideText(): Promise<string> {
+  const [{ llmsFullTxt }, readme, helpJson] = await Promise.all([
+    import('../scripts/guide.mjs'), import('../README.md?raw'), import('./help.json'),
+  ])
+  return llmsFullTxt({
+    readme: readme.default, help: helpJson.default, version: __APP_VERSION__, date: __BUILD_DATE__,
+    exists: (path) => __GUIDE_PRESENT__.includes(path),
+  })
+}
+
+$('btn-copy-guide').addEventListener('click', async () => {
+  const text = guideText()
+  try {
+    // The text is handed over as a promise inside the tap, which Safari needs; plain text where that is not offered.
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((s) => new Blob([s], { type: 'text/plain' })) })])
+        return toast('Guide copied')
+      } catch {
+        // Try the plain route below.
+      }
+    }
+    await navigator.clipboard.writeText(await text)
+    toast('Guide copied')
+  } catch {
+    toast('Could not copy')
+  }
+})
 
 syncAdjustInputs()
 refresh()

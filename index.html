@@ -40,6 +40,7 @@
           <h1>Spine Angles</h1>
           <p>Quick angle measurements on a photo of a radiograph.</p>
           <button id="btn-open-big" class="primary big">Take or choose a photo</button>
+          <button id="btn-help-start" class="help-open">How to use</button>
           <ul>
             <li>Shoot square-on to the screen, or use a screenshot. A tilted photo skews angles.</li>
             <li id="note-privacy">Your photo stays on this device. Nothing is uploaded.</li>
@@ -149,6 +150,9 @@
             <button id="btn-labels">Save labels</button>
           </div>
           <p class="fine">Tap a parameter to show only that one on the image. To remove one landmark, tap it on the image and choose Delete. Measured on a photograph, so values are approximate; reference ranges are guides only.</p>
+          <div class="row">
+            <button id="btn-help-results" class="help-open">How to use</button>
+          </div>
         </div>
       </section>
 
@@ -181,6 +185,67 @@
           <svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9" /></svg>Results
         </button>
       </nav>
+
+      <!-- How to use: a page over the whole app. Its content is made from src/help.json (scripts/make_guide.mjs). -->
+      <section id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <header id="help-head">
+          <h2 id="help-title">How to use</h2>
+          <button id="btn-help-done" class="primary">Done</button>
+        </header>
+        <div id="help-body">
+          <div class="help-in">
+            <!-- generated:help begin: made from src/help.json by scripts/make_guide.mjs --write. Do not edit by hand. -->
+            <h3>Quick start</h3>
+            <ol class="help-steps">
+              <li><b>Open a photo.</b> Tap <b>Photo</b> and take a picture of the screen, square-on, or choose one. Leave names and numbers out of the frame.</li>
+              <li><b>Give it a second.</b> If the automatic guess is on, the app places the femoral heads, S1, L4 and L1 itself (the first time, it downloads its detector first). A tag with a question mark, like S1?, was placed by the app and has not been checked.</li>
+              <li><b>Check the landmarks.</b> Pinch to zoom, and drag a landmark to move it. Tap one, then <b>Keep</b> (a guess that is right) or <b>Delete</b>. If the film sits tilted, straighten it with <b>Adjust</b>, then <b>Level</b>.</li>
+              <li><b>Read the angles.</b> They are drawn on the picture, and <b>Results</b> has the full list. Tap a value in <b>Results</b> to show only that one on the picture.</li>
+              <li><b>Scores.</b> In <b>Results</b>, on the <b>Sagittal</b> side, <b>Scores</b> shows the GAP score and the Schwab modifiers once a femoral head and S1 are placed. Tap <b>GAP score</b> for its parts (it needs L1 and L4 too). Enter the age at the foot of <b>Results</b>.</li>
+              <li><b>Measure something else.</b> <b>Guided</b> lists every measurement and the landmarks it needs: tap one, then place what is missing. <b>Tools</b> has <b>Cobb</b>, <b>Angle</b>, <b>Slope</b> and <b>Enhance</b>.</li>
+              <li><b>Try a correction.</b> Tap <b>PSO</b> or <b>Cage</b>, place its points, move the slider, then tap <b>Done</b>. <b>Results</b> then shows the angles before and after the plan.</li>
+              <li><b>Take it with you.</b> <b>Share</b> saves or sends the picture on screen with its numbers. <b>Copy results</b>, in <b>Results</b>, copies the values as a table.</li>
+            </ol>
+            <h3>What each button does</h3>
+            <h4>Top bar</h4>
+            <ul class="help-buttons">
+              <li><b>Photo</b>: Take a picture of the screen, or choose a photo or a screenshot. A new photo replaces the one open; the app asks first if that one has landmarks or measurements.</li>
+              <li><b>Auto</b>: Asks the automatic guess again. It fills in what is not placed and replaces only the guesses you have not moved or kept. It is there while a photo is open and the guess is on.</li>
+              <li><b>Undo</b>: Steps back one change at a time.</li>
+              <li><b>Adjust</b>: Brightness, contrast and <b>Level</b> (to straighten a tilted film), with Invert, Rotate 90°, Flip, Fit and Reset.</li>
+              <li><b>Clear</b>: Removes every landmark, measurement and plan. <b>Undo</b> brings them back.</li>
+              <li><b>Share</b>: Saves or sends the picture as it is on screen, with the values printed underneath. Zoom or pan first to keep a name out of the frame.</li>
+            </ul>
+            <h4>Bottom bar</h4>
+            <ul class="help-buttons">
+              <li><b>Tools</b>: <b>Cobb</b>, <b>Angle</b> and <b>Slope</b>, to measure by hand, and <b>Enhance</b>, to bring out faint vertebrae with a swipe down the spine. Tap the tool that is out again to put it away.</li>
+              <li><b>PSO</b>: Plans a pedicle subtraction osteotomy: tap the hinge and the two back points, then slide to close the wedge.</li>
+              <li><b>Cage</b>: Plans an interbody cage: tap the front and back corners of the disc's upper endplate, then of its lower endplate, then set the disc's angle.</li>
+              <li><b>Guided</b>: Lists every measurement, sagittal and coronal, with the landmarks it needs. Tap one to place what is missing.</li>
+              <li><b>Results</b>: Every value so far and what is not measured yet, with <b>Copy results</b>, <b>Save labels</b> and <b>Facing</b>. <b>How to use</b> is at its foot.</li>
+            </ul>
+            <h3>When something is not there</h3>
+            <ul class="help-list">
+              <li><b>No Scores block.</b> It is in <b>Results</b>, on the <b>Sagittal</b> side only, and appears once a femoral head and S1 are placed. With a PSO or cage plan, the <b>Plan</b> block comes first and <b>Scores</b> is under it.</li>
+              <li><b>No landmarks appeared.</b> The automatic guess may be off, still getting ready, or unable to run in this browser: the start screen says which. On some photos it finds nothing. If you started by hand before it was ready, tap <b>Auto</b>. Otherwise place them through <b>Guided</b>.</li>
+              <li><b>The app looks like an older version.</b> After a new release the app opens its old copy once more, and the new one the time after. Close it fully and open it again, twice at most. The version is at the foot of <b>How to use</b>.</li>
+              <li><b>No SVA or other lengths.</b> A photo has no scale, so the app gives angles only. It does not open DICOM files, and it keeps no photo or measurement once it is closed.</li>
+              <li><b>A number looks wrong.</b> Check the landmarks it uses (its page in <b>Guided</b> lists them) and which way the patient faces (<b>Facing</b>, in <b>Results</b>). Level the photo: angles against the vertical or the horizontal depend on it.</li>
+            </ul>
+            <div class="help-foot">
+              <h3>Version</h3>
+              <p id="help-version"></p>
+              <p><a href="https://github.com/ifije/spine-angles/blob/main/README.md" target="_blank" rel="noopener">Full guide</a></p>
+              <div class="help-ai">
+                <p>Using an AI assistant? Give it the guide, not the X-ray.</p>
+                <button id="btn-copy-guide" type="button">Copy the guide</button>
+                <p class="help-addr">https://ifije.github.io/spine-angles/llms-full.txt</p>
+              </div>
+            </div>
+            <!-- generated:help end -->
+          </div>
+        </div>
+      </section>
     </div>
     <input type="file" id="file" accept="image/*" hidden />
     <input type="file" id="detector-file" hidden />

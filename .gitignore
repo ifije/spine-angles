@@ -11,3 +11,6 @@ spine-detector*
 !/public/detector/spine-detector-*.graph.onnx
 # The processor's runtime, copied from node_modules by scripts/copy_runtime.mjs at every build.
 public/ort/
+# The guide for AI assistants, made from src/help.json and README.md by scripts/make_guide.mjs at every build.
+public/llms.txt
+public/llms-full.txt

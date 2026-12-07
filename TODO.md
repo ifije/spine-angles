@@ -22,6 +22,9 @@ See [PLAN.md](PLAN.md) for the full plan. Live at https://ifije.github.io/spine-
 - [x] Enhance (in Tools): swipe down the spine; local contrast (CLAHE) worked out from a strip along the line, for viewing only (0.9.0)
 - [x] Version tag in the corner of the image area (0.10.1), temporary
 - [ ] Take the version tag out again when it is no longer needed (`#version-tag` in `index.html`, `src/style.css`, `src/main.ts`)
+- [x] How to use (0.11.0): a help page in the app (start screen and the foot of Results), a quick start at the top of the README, how each angle is measured, and a guide for AI assistants (`llms.txt`, `llms-full.txt`, and Copy the guide in the app). The help text has one source, `src/help.json`; `scripts/make_guide.mjs --write` rewrites the generated blocks, and the tests fail when a button, a measurement or a screen name is not covered
+- [ ] Screenshots for the quick start: none yet, because the Acknowledgements say no radiograph from the training sets is in this repository
+- [ ] `AGENTS.md` for coding agents (how to build, where the measurements live, what not to touch): later
 
 ## Phase 2 — Guided sagittal workflow
 - [x] Landmark prompts with skip, grouped by region
@@ -71,7 +74,8 @@ See [PLAN.md](PLAN.md) for the full plan. Live at https://ifije.github.io/spine-
 - [x] Deploy to GitHub Pages (auto-deploys on push to `main`)
 - [x] Smoke test in phone-emulated Chromium
 - [ ] Test on a real iPhone in Safari and as a home-screen app
-- [ ] Check reference formulas against sources (Lafage age targets, L1PA = 0.5 × PI − 21, TPA < 14°)
+- [x] Reference formulas checked against their sources (2026-12-07): the Lafage age targets, L1PA = 0.5 × PI − 21 (Hills), the Schwab modifiers and the GAP score's cut-offs
+- [ ] Check the TPA target (< 14°) against its source
 - [ ] Choose a final name ("Spine Angles" is a working name)
 
 ## Phase 4 — Later

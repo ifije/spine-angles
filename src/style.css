@@ -501,3 +501,70 @@ button.big { min-height: 52px; padding: 0 22px; font-size: 17px; border-radius: 
 @media (max-width: 360px) {
   #tools #tool-menu button { flex-basis: 66px; }
 }
+
+/* ---- How to use: a page over the whole app (above the bars and panels; the notices still show over it) ---- */
+
+#toast { z-index: 30; }
+/* Its two ways in: under "Take or choose a photo" on the start screen, and at the foot of Results. */
+button.help-open { min-height: 44px; padding: 0 18px; }
+#empty button.help-open { min-width: 200px; }
+
+#help {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  /* text here can be selected and copied (the guide's address), unlike the rest of the app */
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+#help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px) 8px calc(env(safe-area-inset-left) + 16px);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+#help-head h2 { margin: 0; font-size: 19px; }
+#help-head button { min-height: 44px; min-width: 76px; }
+#help-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 0 calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 16px);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.help-in { max-width: 640px; margin: 0 auto; overflow-wrap: break-word; }
+#help h3 { margin: 22px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+#help h4 { margin: 14px 0 4px; font-size: 15px; font-weight: 650; }
+#help ol, #help ul { margin: 0; padding-left: 22px; }
+#help li { margin: 8px 0; }
+#help li::marker { color: var(--muted); }
+#help b { font-weight: 650; }
+#help a { color: var(--accent); }
+.help-foot { margin-top: 26px; padding-top: 4px; border-top: 1px solid var(--line); }
+.help-foot p { margin: 6px 0; }
+#help-version { font-variant-numeric: tabular-nums; }
+.help-ai { margin-top: 18px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.help-ai button { min-height: 44px; margin: 6px 0 4px; }
+.help-addr {
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border-radius: 8px;
+  font: 13.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+/* the Full guide link: a 44 px target like the buttons */
+.help-foot a { display: inline-flex; align-items: center; min-height: 44px; }

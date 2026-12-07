@@ -6,6 +6,19 @@ Quick angle measurements on a phone photo of a spine radiograph. Take a picture 
 
 > Measurements made on a photograph are approximate. This is a convenience tool, not a medical device, and is not for diagnostic use.
 
+<!-- generated:quick-start begin: made from src/help.json by scripts/make_guide.mjs --write. Do not edit by hand. -->
+## Quick start
+
+1. **Open a photo.** Tap **Photo** and take a picture of the screen, square-on, or choose one. Leave names and numbers out of the frame.
+2. **Give it a second.** If the automatic guess is on, the app places the femoral heads, S1, L4 and L1 itself (the first time, it downloads its detector first). A tag with a question mark, like S1?, was placed by the app and has not been checked.
+3. **Check the landmarks.** Pinch to zoom, and drag a landmark to move it. Tap one, then **Keep** (a guess that is right) or **Delete**. If the film sits tilted, straighten it with **Adjust**, then **Level**.
+4. **Read the angles.** They are drawn on the picture, and **Results** has the full list. Tap a value in **Results** to show only that one on the picture.
+5. **Scores.** In **Results**, on the **Sagittal** side, **Scores** shows the GAP score and the Schwab modifiers once a femoral head and S1 are placed. Tap **GAP score** for its parts (it needs L1 and L4 too). Enter the age at the foot of **Results**.
+6. **Measure something else.** **Guided** lists every measurement and the landmarks it needs: tap one, then place what is missing. **Tools** has **Cobb**, **Angle**, **Slope** and **Enhance**.
+7. **Try a correction.** Tap **PSO** or **Cage**, place its points, move the slider, then tap **Done**. **Results** then shows the angles before and after the plan.
+8. **Take it with you.** **Share** saves or sends the picture on screen with its numbers. **Copy results**, in **Results**, copies the values as a table.
+<!-- generated:quick-start end -->
+
 ## Put it on your iPhone
 
 1. Open the link above in **Safari**.
@@ -14,9 +27,11 @@ Quick angle measurements on a phone photo of a spine radiograph. Take a picture 
 
 It also works in any modern browser on Android, tablets and desktop.
 
+After a new release, the app shows its old copy the first time it is opened afresh, and the new one the time after. The version is at the foot of **How to use** (on the start screen, and at the foot of Results).
+
 ## Privacy
 
-Everything happens on your device. Photos are not uploaded, and no photo is kept after you close the app. The only file the app keeps is the landmark detector for the automatic guess (about 13 MB, downloaded once). Sharing an image is the only way anything leaves the phone, and you choose where it goes. (The one exception is a detector service you run yourself, described under Automatic guess: then each photo you open is sent to it.)
+Everything happens on your device. Photos are not uploaded, and no photo is kept after you close the app. The only file the app keeps is the landmark detector for the automatic guess (about 13 MB, downloaded once). **Share** and **Save labels** are the only ways a photo leaves the app, and each time you choose where it goes. (The one exception is a detector service you run yourself, described under Automatic guess: then each photo you open is sent to it.)
 
 ## Taking a good photo
 
@@ -139,6 +154,46 @@ The app finds the main landmarks itself and leaves the checking and correcting t
 
 **Other detectors.** On the start screen, **Use a different detector file** lets you add a detector file of your own; it is kept on the phone and used instead of the built-in one until you remove it. A detector service that you run yourself is used only when the phone cannot run a detector: the app looks for one at the address it was loaded from, or at `?detector=http://host:port/` added to the page address (remembered; `?detector=` forgets it). It is any service that answers `GET health` with `{"service": "spine-guess"}` and `POST guess` (the photo as JPEG) with a record in the Save labels format, and each photo you open is sent to it.
 
+## How each angle is measured
+
+This is exactly what the app works out from the landmarks; nothing else goes into a value. Degrees are shown to one decimal, percents whole.
+
+- **Hip axis**: the midpoint of the two femoral head centres; with one head placed (the second skipped, as when the heads overlap), that head's centre. Only the centre of each circle is used: its size changes nothing.
+- **Endplate**: the line through its two tapped corners. Its **slope** is its angle to the horizontal of the photo as levelled, from −90° to 90°, positive when its front (anterior) end is lower than its back end.
+- **Front** and **back** come from which way the patient faces (below).
+
+| Measurement | Landmarks | The angle lies between | Sign |
+|---|---|---|---|
+| Pelvic incidence (PI) | Hip axis, S1 superior endplate | The perpendicular to the S1 endplate at its midpoint, pointing down into the sacrum, and the line from that midpoint to the hip axis | + when the hip axis lies in front of the perpendicular |
+| Pelvic tilt (PT) | Hip axis, S1 superior endplate | The vertical through the hip axis and the line from the hip axis to the S1 endplate's midpoint | + when the S1 midpoint lies behind the hip axis |
+| Sacral slope (SS) | S1 superior endplate | The S1 endplate and the horizontal (its slope) | + when its front end is lower |
+| Lumbar lordosis L1–S1 (LL) | L1 and S1 superior endplates | The L1 and S1 superior endplates: S1's slope minus L1's | + when lordotic (the two lines meet behind the spine) |
+| L4–S1 lordosis | L4 and S1 superior endplates | The L4 and S1 superior endplates: S1's slope minus L4's | + when lordotic |
+| Lordosis distribution | L4, L1 and S1 superior endplates | Not an angle: L4–S1 lordosis as a percentage of L1–S1 lordosis, given only when L1–S1 lordosis is above 5° | |
+| PI − LL mismatch | Hip axis, S1 and L1 superior endplates | Not an angle between two lines: PI minus LL | + when PI is larger than LL |
+| Thoracic kyphosis T4–T12 (TK) | T4 superior endplate, T12 inferior endplate | The T4 superior and T12 inferior endplates: T4's slope minus T12's | + when kyphotic (the two lines meet in front of the spine) |
+| L1 pelvic angle (L1PA) | Hip axis, S1 superior endplate, L1 body centre | At the hip axis: the line to the L1 body centre and the line to the S1 endplate's midpoint | + when the L1 line lies in front of the S1 line |
+| T4 pelvic angle (T4PA) | Hip axis, S1 superior endplate, T4 body centre | At the hip axis: the line to the T4 body centre and the line to the S1 endplate's midpoint | + when the T4 line lies in front of the S1 line |
+| T1 pelvic angle (TPA) | Hip axis, S1 superior endplate, T1 body centre | At the hip axis: the line to the T1 body centre and the line to the S1 endplate's midpoint | + when the T1 line lies in front of the S1 line |
+| Global tilt | Hip axis, S1 superior endplate, C7 body centre | At the S1 endplate's midpoint: the line from the hip axis through that midpoint, carried on upwards, and the line from that midpoint to the C7 body centre | + when C7 lies in front of the carried-on line |
+| T1 slope | T1 superior endplate | The T1 superior endplate and the horizontal (its slope) | + when its front end is lower |
+| C2–C7 lordosis | C2 and C7 inferior endplates | The C2 and C7 inferior endplates: C7's slope minus C2's | + when lordotic; a negative value is marked "kyphotic" |
+| T1 slope − CL | T1 superior endplate, C2 and C7 inferior endplates | Not an angle between two lines: T1 slope minus C2–C7 lordosis | + when T1 slope is the larger |
+| Proximal thoracic Cobb | Top endplate of the curve's upper end vertebra, bottom endplate of its lower end vertebra | The two endplates (see Cobb angles, below) | None: 0° to 180° |
+| Main thoracic Cobb | The same, for the main thoracic curve | The two endplates (see Cobb angles, below) | None: 0° to 180° |
+| Thoracolumbar/lumbar Cobb | The same, for the thoracolumbar/lumbar curve | The two endplates (see Cobb angles, below) | None: 0° to 180° |
+| Lumbosacral fractional curve | Top endplate of L4 (or L3), S1 endplate | The two endplates (see Cobb angles, below) | None: 0° to 180° |
+| Pelvic obliquity | The top of each iliac crest (or the sacral ala), one point on each side | The line between the two points and the horizontal | None: 0° to 90°, with the side of the image that sits higher |
+| T1 tilt | T1 upper endplate (coronal) | The endplate and the horizontal | None: 0° to 90°, with the side of the image that sits higher |
+
+**Levelling.** **Adjust → Level** turns every landmark by the Level angle before anything is measured, so the vertical and the horizontal are those of the film as levelled. It changes PT, SS, T1 slope (and so T1 slope − CL), pelvic obliquity and T1 tilt. It does not change PI, the lordoses, kyphosis, lordosis distribution, PI − LL, the pelvic angles, global tilt or the Cobb angles, which lie between lines on the film.
+
+**Which way the patient faces.** On a sagittal endplate the corner tapped first is taken as the front; the automatic guess places its endplates the same way. Every sagittal endplate placed (S1, L4, L1, T12, T4, T1, C7, C2) votes for the side of the image its front corner is on, and the majority decides. A tie goes the way the S1 endplate's first corner points; with no endplate, or a tie and no S1, the patient is taken to face image right. **Facing** in Results turns it the other way, and back to the app's own choice when tapped again. Front and back decide the sign of every sagittal value.
+
+**Cobb angles.** The order of the taps does not matter. Each endplate's perpendicular is pointed along the line joining the midpoints of the two endplates, and the angle between the two perpendiculars is given, so a curve beyond 90° reads as it is. If either endplate lies within 20° of that joining line (not a layout of two endplates across the spine), the acute angle between the two lines, 0° to 90°, is given instead.
+
+**Sides on a coronal film.** A photo does not say whether a film is PA or AP, so pelvic obliquity and T1 tilt give the higher side as "higher on image left" or "higher on image right", or "level" below 0.05°.
+
 ## Reference values and scores
 
 In **Results** (Sagittal), once PI is measured, a **Scores** section shows the GAP score and the Schwab modifiers.
@@ -150,6 +205,25 @@ In **Results** (Sagittal), once PI is measured, a **Scores** section shows the G
 **Copy results** includes both, and the score after a plan; **Share** prints the GAP score under the angles.
 
 The small notes beside PT, PI−LL, lordosis distribution and L1PA (the Schwab modifier, the age-adjusted target once the age is entered in Results, the typical range, the expected value) are unchanged. These are aids, not recommendations; check them against your own sources before relying on them.
+
+<!-- generated:not-there begin: made from src/help.json by scripts/make_guide.mjs --write. Do not edit by hand. -->
+## When something is not there
+
+- **No Scores block.** It is in **Results**, on the **Sagittal** side only, and appears once a femoral head and S1 are placed. With a PSO or cage plan, the **Plan** block comes first and **Scores** is under it.
+- **No landmarks appeared.** The automatic guess may be off, still getting ready, or unable to run in this browser: the start screen says which. On some photos it finds nothing. If you started by hand before it was ready, tap **Auto**. Otherwise place them through **Guided**.
+- **The app looks like an older version.** After a new release the app opens its old copy once more, and the new one the time after. Close it fully and open it again, twice at most. The version is at the foot of **How to use**.
+- **No SVA or other lengths.** A photo has no scale, so the app gives angles only. It does not open DICOM files, and it keeps no photo or measurement once it is closed.
+- **A number looks wrong.** Check the landmarks it uses (its page in **Guided** lists them) and which way the patient faces (**Facing**, in **Results**). Level the photo: angles against the vertical or the horizontal depend on it.
+<!-- generated:not-there end -->
+
+## For AI assistants
+
+Two plain-text files describe the app for an AI assistant (a chatbot), so that it can help someone use it:
+
+- https://ifije.github.io/spine-angles/llms.txt: a short summary, with links.
+- https://ifije.github.io/spine-angles/llms-full.txt: this whole guide in one file, with the quick start and every button.
+
+In the app, **Copy the guide** (at the foot of **How to use**) copies the same whole guide, ready to paste into an assistant. Give an assistant the guide, not the X-ray.
 
 ## For developers
 

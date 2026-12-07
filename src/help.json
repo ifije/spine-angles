@@ -1,0 +1,128 @@
+{
+  "quickStart": [
+    {
+      "title": "Open a photo.",
+      "text": "Tap **Photo** and take a picture of the screen, square-on, or choose one. Leave names and numbers out of the frame."
+    },
+    {
+      "title": "Give it a second.",
+      "text": "If the automatic guess is on, the app places the femoral heads, S1, L4 and L1 itself (the first time, it downloads its detector first). A tag with a question mark, like S1?, was placed by the app and has not been checked."
+    },
+    {
+      "title": "Check the landmarks.",
+      "text": "Pinch to zoom, and drag a landmark to move it. Tap one, then **Keep** (a guess that is right) or **Delete**. If the film sits tilted, straighten it with **Adjust**, then **Level**."
+    },
+    {
+      "title": "Read the angles.",
+      "text": "They are drawn on the picture, and **Results** has the full list. Tap a value in **Results** to show only that one on the picture."
+    },
+    {
+      "title": "Scores.",
+      "text": "In **Results**, on the **Sagittal** side, **Scores** shows the GAP score and the Schwab modifiers once a femoral head and S1 are placed. Tap **GAP score** for its parts (it needs L1 and L4 too). Enter the age at the foot of **Results**.",
+      "needs": "src/scores.ts"
+    },
+    {
+      "title": "Measure something else.",
+      "text": "**Guided** lists every measurement and the landmarks it needs: tap one, then place what is missing. **Tools** has **Cobb**, **Angle**, **Slope** and **Enhance**."
+    },
+    {
+      "title": "Try a correction.",
+      "text": "Tap **PSO** or **Cage**, place its points, move the slider, then tap **Done**. **Results** then shows the angles before and after the plan."
+    },
+    {
+      "title": "Take it with you.",
+      "text": "**Share** saves or sends the picture on screen with its numbers. **Copy results**, in **Results**, copies the values as a table."
+    }
+  ],
+  "buttons": [
+    {
+      "id": "btn-open",
+      "bar": "top",
+      "name": "Photo",
+      "text": "Take a picture of the screen, or choose a photo or a screenshot. A new photo replaces the one open; the app asks first if that one has landmarks or measurements."
+    },
+    {
+      "id": "btn-auto",
+      "bar": "top",
+      "name": "Auto",
+      "text": "Asks the automatic guess again. It fills in what is not placed and replaces only the guesses you have not moved or kept. It is there while a photo is open and the guess is on."
+    },
+    {
+      "id": "btn-undo",
+      "bar": "top",
+      "name": "Undo",
+      "text": "Steps back one change at a time."
+    },
+    {
+      "id": "btn-adjust",
+      "bar": "top",
+      "name": "Adjust",
+      "text": "Brightness, contrast and **Level** (to straighten a tilted film), with Invert, Rotate 90°, Flip, Fit and Reset."
+    },
+    {
+      "id": "btn-clear",
+      "bar": "top",
+      "name": "Clear",
+      "text": "Removes every landmark, measurement and plan. **Undo** brings them back."
+    },
+    {
+      "id": "btn-share",
+      "bar": "top",
+      "name": "Share",
+      "text": "Saves or sends the picture as it is on screen, with the values printed underneath. Zoom or pan first to keep a name out of the frame."
+    },
+    {
+      "id": "btn-tools",
+      "bar": "bottom",
+      "name": "Tools",
+      "text": "**Cobb**, **Angle** and **Slope**, to measure by hand, and **Enhance**, to bring out faint vertebrae with a swipe down the spine. Tap the tool that is out again to put it away."
+    },
+    {
+      "id": "pso",
+      "bar": "bottom",
+      "name": "PSO",
+      "text": "Plans a pedicle subtraction osteotomy: tap the hinge and the two back points, then slide to close the wedge."
+    },
+    {
+      "id": "cage",
+      "bar": "bottom",
+      "name": "Cage",
+      "text": "Plans an interbody cage: tap the front and back corners of the disc's upper endplate, then of its lower endplate, then set the disc's angle."
+    },
+    {
+      "id": "guided",
+      "bar": "bottom",
+      "name": "Guided",
+      "text": "Lists every measurement, sagittal and coronal, with the landmarks it needs. Tap one to place what is missing."
+    },
+    {
+      "id": "btn-results",
+      "bar": "bottom",
+      "name": "Results",
+      "text": "Every value so far and what is not measured yet, with **Copy results**, **Save labels** and **Facing**. **How to use** is at its foot."
+    }
+  ],
+  "notThere": [
+    {
+      "title": "No Scores block.",
+      "text": "It is in **Results**, on the **Sagittal** side only, and appears once a femoral head and S1 are placed. With a PSO or cage plan, the **Plan** block comes first and **Scores** is under it.",
+      "needs": "src/scores.ts"
+    },
+    {
+      "title": "No landmarks appeared.",
+      "text": "The automatic guess may be off, still getting ready, or unable to run in this browser: the start screen says which. On some photos it finds nothing. If you started by hand before it was ready, tap **Auto**. Otherwise place them through **Guided**."
+    },
+    {
+      "title": "The app looks like an older version.",
+      "text": "After a new release the app opens its old copy once more, and the new one the time after. Close it fully and open it again, twice at most. The version is at the foot of **How to use**."
+    },
+    {
+      "title": "No SVA or other lengths.",
+      "text": "A photo has no scale, so the app gives angles only. It does not open DICOM files, and it keeps no photo or measurement once it is closed."
+    },
+    {
+      "title": "A number looks wrong.",
+      "text": "Check the landmarks it uses (its page in **Guided** lists them) and which way the patient faces (**Facing**, in **Results**). Level the photo: angles against the vertical or the horizontal depend on it."
+    }
+  ]
+}
