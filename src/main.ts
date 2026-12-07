@@ -2762,5 +2762,8 @@ document.addEventListener('keydown', (e) => {
 })
 enhanceReady = true
 
+// Temporary: which release is on screen (a phone keeps an offline copy that changes only when it is opened afresh).
+$('version-tag').textContent = `v${__APP_VERSION__}`
+
 syncAdjustInputs()
 refresh()
