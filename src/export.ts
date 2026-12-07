@@ -28,13 +28,15 @@ export interface ExportInput {
   note?: string
   /** Draw the landmarks and measurements (false while the PSO tool hides them on screen). Default true. */
   overlay?: boolean
+  /** Printed after the values, in the same rows (the GAP score). */
+  items?: string[]
 }
 
 const CAPTION = 'Measured on a photograph. Approximate; not for diagnostic use.'
 
 /** Render exactly what is on screen (so anything panned out of view is left out), plus a results footer. */
 export function renderExport(input: ExportInput): HTMLCanvasElement {
-  const { src, doc, tone, M, W, H, sagittal, focus, paint, decorate, note, overlay = true } = input
+  const { src, doc, tone, M, W, H, sagittal, focus, paint, decorate, note, overlay = true, items = [] } = input
   const k = Math.max(2, Math.min(3, 2000 / Math.max(W, H)))
   const w = Math.round(W * k)
   const h = Math.round(H * k)
@@ -47,8 +49,8 @@ export function renderExport(input: ExportInput): HTMLCanvasElement {
   const gap = 18 * k
   const rows: string[][] = [[]]
   let x = pad
-  for (const r of sagittal.results) {
-    const item = `${r.key} ${formatValue(r)}`
+  const all = [...sagittal.results.map((r) => `${r.key} ${formatValue(r)}`), ...items]
+  for (const item of all) {
     const iw = measure.measureText(item).width
     if (x + iw > w - pad && rows[rows.length - 1].length) {
       rows.push([])
@@ -58,7 +60,7 @@ export function renderExport(input: ExportInput): HTMLCanvasElement {
     x += iw + gap
   }
   const lineH = 24 * k
-  const nRows = sagittal.results.length ? rows.length : 0
+  const nRows = all.length ? rows.length : 0
   const noteH = note ? 20 * k : 0
   const footerH = pad + nRows * lineH + noteH + 18 * k + pad * 0.5
 

@@ -30,6 +30,7 @@ See [PLAN.md](PLAN.md) for the full plan. Live at https://ifije.github.io/spine-
 - [x] TPA, L1PA, global tilt
 - [x] T4 pelvic angle (T4 body placed by hand), shown with its difference from L1PA
 - [x] Schwab modifiers, age-adjusted targets, Roussouly grouping by SS
+- [x] Scores section in Results: the GAP score (a range while global tilt or the age is missing, and after a plan) with its five parts, and the Schwab modifiers on one line; both before and after a PSO or cage plan, in Copy results, and GAP in the shared picture (0.10.0)
 - [x] Multi-curve coronal Cobb (add as many Cobb measurements as needed)
 
 ## Coronal (added after first release)

@@ -139,9 +139,17 @@ The app finds the main landmarks itself and leaves the checking and correcting t
 
 **Other detectors.** On the start screen, **Use a different detector file** lets you add a detector file of your own; it is kept on the phone and used instead of the built-in one until you remove it. A detector service that you run yourself is used only when the phone cannot run a detector: the app looks for one at the address it was loaded from, or at `?detector=http://host:port/` added to the page address (remembered; `?detector=` forgets it). It is any service that answers `GET health` with `{"service": "spine-guess"}` and `POST guess` (the photo as JPEG) with a record in the Save labels format, and each photo you open is sent to it.
 
-## Reference values
+## Reference values and scores
 
-Results show Schwab modifiers, age-adjusted targets (enter the age in Results) and similar guides beside some values. These are aids, not recommendations; check them against your own sources before relying on them.
+In **Results** (Sagittal), once PI is measured, a **Scores** section shows the GAP score and the Schwab modifiers.
+
+- **GAP score** (Global Alignment and Proportion; Yilgor et al., *J Bone Joint Surg Am* 2017;99:1661-72). Five parts, each with its points: pelvic version (SS against the ideal 0.59 × PI + 9), lumbar lordosis (L1–S1 against the ideal 0.62 × PI + 29), lordosis distribution (L4–S1 as a share of L1–S1), global alignment (global tilt against the ideal 0.48 × PI − 15) and age (60 or over). The total runs from 0 to 13: 0 to 2 proportioned, 3 to 6 moderately disproportioned, 7 or more severely disproportioned. Tap the row to see each part with its value, its band and its points. A value is put in its band as it is displayed (degrees to one decimal, percents whole). The score needs PI, SS, L1–S1 and L4–S1.
+- While global tilt (the C7 body, on a whole-spine film) or the age is missing, those parts are left open and the score is given as a range, for example 6–10. After a PSO or cage plan it is a range too: the pelvis is held still in the plan, so the pelvic part is left open, from 0 to its points now.
+- **Schwab modifiers** for PI−LL and PT (Schwab et al., *Spine* 2012;37:1077-82). The SVA modifier is not given, because a photo has no scale.
+
+**Copy results** includes both, and the score after a plan; **Share** prints the GAP score under the angles.
+
+The small notes beside PT, PI−LL, lordosis distribution and L1PA (the Schwab modifier, the age-adjusted target once the age is entered in Results, the typical range, the expected value) are unchanged. These are aids, not recommendations; check them against your own sources before relying on them.
 
 ## For developers
 

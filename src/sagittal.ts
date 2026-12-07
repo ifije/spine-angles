@@ -4,6 +4,7 @@
 // Guided sagittal workflow: landmark definitions and parameter calculations.
 
 import { Pt, mid, norm180, endplateSlope, tiltFromVertical, pelvicIncidence, rot, cobbAngle, slopeInfo } from './geometry'
+import { validAge, schwabPT, schwabPILL } from './scores'
 
 export type FeatureId =
   | 'fh1' | 'fh2' | 's1' | 'l4' | 'l1' | 'l1c' | 't12' | 't4' | 't4c' | 't1' | 't1c' | 'c7' | 'c7c' | 'c2'
@@ -262,7 +263,7 @@ export function compute(raw: Features, opts: ComputeOptions = {}): SagittalResul
   const facing = detectFacing(f, opts.facing ?? 0)
   const has = (id: FeatureId) => isComplete(f, id)
   const slope = (id: FeatureId) => endplateSlope(f[id]![0], f[id]![1], facing)
-  const age = opts.age && opts.age >= 18 && opts.age <= 110 ? opts.age : undefined
+  const age = validAge(opts.age)
   const out: Result[] = []
   const push = (key: string, label: string, value: number, note?: string, unit: '°' | '%' = '°') =>
     out.push({ plane: 'sagittal', key, label, value, unit, note })
@@ -280,8 +281,7 @@ export function compute(raw: Features, opts: ComputeOptions = {}): SagittalResul
     pi = pelvicIncidence(f.s1![0], f.s1![1], hip, facing)
     pt = -tiltFromVertical(hip, sacrum, facing)
     push('PI', 'Pelvic incidence', pi)
-    const mod = pt < 20 ? '0' : pt <= 30 ? '+' : '++'
-    let note = `Schwab ${mod}`
+    let note = `Schwab ${schwabPT(pt)}`
     if (age) note += ` · age target ≈ ${fmt((age - 55) / 3 + 20)}`
     push('PT', 'Pelvic tilt', pt, note)
   }
@@ -302,8 +302,7 @@ export function compute(raw: Features, opts: ComputeOptions = {}): SagittalResul
   }
   if (pi !== undefined && ll !== undefined) {
     const mm = norm180(pi - ll)
-    const mod = mm < 10 ? '0' : mm <= 20 ? '+' : '++'
-    let note = `Schwab ${mod}`
+    let note = `Schwab ${schwabPILL(mm)}`
     if (age) note += ` · age target ≈ ${fmt((age - 55) / 2 + 3)}`
     push('PI-LL', 'PI − LL mismatch', mm, note)
   }

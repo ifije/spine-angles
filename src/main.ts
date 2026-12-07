@@ -22,6 +22,10 @@ import {
   FEATURES, FEATURE_BY_ID, MEASURE_GROUPS, MEASURE_BY_KEY, FeatureId, MeasureDef, MeasureState, NeedState, Plane, Result,
   stepsFor, isComplete, compute, formatValue, measureState, needsText,
 } from './sagittal'
+import {
+  GapPart, gapFromResults, gapMissing, gapWords, gapShortWords, gapPointsLine, gapClipNote, scoreText, partValueText, partNote,
+  schwabText, schwabPILL, validAge,
+} from './scores'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -81,6 +85,8 @@ let panelFrom: 'guided' | 'results' = 'guided'
 let listScroll = 0
 /** Results' "Not measured yet" list: open or closed by the user, or null to have it open only while nothing is measured. */
 let notYetOpen: boolean | null = null
+/** Results' GAP score row: its five parts shown under it. Closed for each new photo. */
+let gapOpen = false
 /** Which set of guided measurements the Guided and Results panels show. */
 let plane: Plane = 'sagittal'
 try {
@@ -1484,6 +1490,7 @@ function renderResults() {
   }
   const sag = sagittal()
   if (plane === 'sagittal' && hasPlan()) renderPlan(body, sag)
+  if (plane === 'sagittal') renderScores(body, sag)
   const shown = sag.results.filter((r) => r.plane === plane)
   const hasLandmarks = FEATURES.some((f) => f.plane === plane && doc.features[f.id])
   body.append(sectionHead(plane === 'sagittal' ? 'Sagittal parameters' : 'Coronal parameters', hasLandmarks ? () => clearGroup(plane) : null))
@@ -1572,9 +1579,100 @@ function renderPlan(body: HTMLElement, before: ReturnType<typeof compute>) {
     r.append(name, el('div', 'val', `${formatValue(b)} → ${formatValue(a)}`), el('span', ''))
     body.append(r)
   }
-  body.append(el('div', 'empty-note', changes.length
+  // The scores before and after: the pelvis is held still, so GAP's pelvic part is left open after the plan.
+  const after = sagittalWith(plannedCuts())
+  const gb = gapFromResults(before.results, age)
+  const ga = gapFromResults(after.results, age, { pelvisHeld: true })
+  if (gb && ga) {
+    const r = el('div', 'res plan')
+    const name = el('div', 'name', 'GAP score')
+    name.append(el('small', '', `${gapShortWords(gb)} → ${gapShortWords(ga)}`))
+    r.append(name, el('div', 'val', `${scoreText(gb)} → ${scoreText(ga)}`), el('span', ''))
+    body.append(r)
+  }
+  const mb = before.results.find((x) => x.key === 'PI-LL')
+  const ma = after.results.find((x) => x.key === 'PI-LL')
+  if (mb && ma) {
+    const r = el('div', 'res plan')
+    r.append(el('div', 'name', 'Schwab modifiers'), el('div', 'val', `PI−LL ${schwabPILL(mb.value)} → ${schwabPILL(ma.value)}`), el('span', ''))
+    body.append(r)
+  }
+  const note = changes.length
     ? 'After the whole plan: everything above each cut turns about its hinge; the pelvis stays where it is. The image shows the plan as far as it is shown.'
-    : 'Place S1 and L1 (Guided) to see what the plan does to lordosis; the femoral heads too for PI − LL and the pelvic angles.'))
+    : 'Place S1 and L1 (Guided) to see what the plan does to lordosis; the femoral heads too for PI − LL and the pelvic angles.'
+  // Said only when that part really is open (it is simply 0 when it has no points now).
+  const pelvicOpen = !!gb && !!ga && ga.parts.some((p) => p.id === 'RPV' && p.reason !== null)
+  body.append(el('div', 'empty-note', pelvicOpen ? `${note} The pelvic part of GAP is left open after the plan, because the pelvis stays where it is.` : note))
+}
+
+/**
+ * Results' Scores section, once PI is measured: the GAP score (tapped, its five parts open under it) and the Schwab
+ * modifiers, from the values as measured.
+ */
+function renderScores(body: HTMLElement, sag: ReturnType<typeof compute>) {
+  if (!sag.results.some((r) => r.key === 'PI')) return
+  body.append(sectionHead('Scores', null))
+  const g = gapFromResults(sag.results, age)
+  const row = el('div', 'res tap score')
+  const name = el('div', 'name', 'GAP score')
+  const val = el('div', 'val')
+  if (g) {
+    val.append(scoreText(g), el('small', '', '/13'))
+    name.append(el('small', '', gapWords(g)), el('small', '', gapPointsLine(g)))
+    row.setAttribute('aria-expanded', String(gapOpen))
+    actsAsButton(row, () => {
+      gapOpen = !gapOpen
+      refresh()
+    })
+  } else {
+    // Without L1 or L4 there is no score: the row opens the page that places the pelvis and lumbar landmarks.
+    val.textContent = '–'
+    name.append(el('small', '', gapMissing(sag.results)))
+    actsAsButton(row, () => openPanel('SET-LP', 'results'))
+  }
+  row.append(name, val, el('span', 'chev' + (g && gapOpen ? ' open' : ''), '›'))
+  body.append(row)
+  if (g && gapOpen) for (const p of g.parts) body.append(gapPartRow(p))
+  const sw = schwabText(sag.results)
+  if (sw) {
+    const r = el('div', 'res')
+    r.append(el('div', 'name', 'Schwab modifiers'), el('div', 'val', sw), el('span', ''))
+    body.append(r)
+  }
+}
+
+/** One part of the GAP score: its name, category and band (or why it is open), its value and its points. */
+function gapPartRow(p: GapPart): HTMLElement {
+  const open = p.reason !== null
+  // An open part that one more thing would settle takes you to it: global tilt's page, or the age box.
+  const go = open && p.id === 'RSA' ? () => openPanel('GT', 'results') : open && p.id === 'Age' ? focusAge : null
+  const row = el('div', 'res part' + (go ? ' tap' : ''))
+  const name = el('div', 'name', p.id === 'Age' ? p.name : `${p.name} (${p.id})`)
+  name.append(el('small', '', partNote(p)))
+  const pts = el('span', 'pts', scoreText(p))
+  pts.setAttribute('aria-label', `${scoreText(p)} point${p.min === p.max && p.min === 1 ? '' : 's'}`)
+  row.append(name, el('div', 'val', partValueText(p)), pts)
+  if (go) actsAsButton(row, go)
+  return row
+}
+
+/** A Results row that is tapped like a button (and works from a keyboard: Enter or Space). */
+function actsAsButton(row: HTMLElement, onTap: () => void) {
+  row.setAttribute('role', 'button')
+  row.tabIndex = 0
+  row.addEventListener('click', onTap)
+  row.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    onTap()
+  })
+}
+
+/** Brings the age box into view and puts the cursor in it. */
+function focusAge() {
+  const input = $<HTMLInputElement>('in-age')
+  input.focus({ preventScroll: true })
+  input.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
 /** What the Share footer says about the plan, or nothing without one. */
@@ -1858,6 +1956,7 @@ async function openPhoto(file: Blob) {
   steps = []
   replacing = null
   panelKey = null
+  gapOpen = false
   skipped.clear()
   openSheet(null)
   syncAdjustInputs()
@@ -2370,20 +2469,31 @@ $('btn-facing').addEventListener('click', () => {
   refresh()
 })
 $('in-age').addEventListener('input', (e) => {
-  const v = Number((e.target as HTMLInputElement).value)
-  age = v > 0 ? v : undefined
+  // "6" on the way to "65" is no age yet.
+  age = validAge(Number((e.target as HTMLInputElement).value))
   refresh()
 })
 $('btn-copy').addEventListener('click', async () => {
+  const sag = sagittal()
+  // The scores (sagittal only), with " to " for a range and plain minus signs.
+  const scores: { name: string; short: string; value: string; note: string }[] = []
+  const g = gapFromResults(sag.results, age)
+  if (g) scores.push({ name: 'GAP score', short: 'GAP', value: scoreText(g, true), note: gapClipNote(g) })
+  const sw = schwabText(sag.results, true)
+  if (sw) scores.push({ name: 'Schwab modifiers', short: 'Schwab', value: sw, note: '' })
+  const ga = hasPlan() ? gapFromResults(sagittalWith(plannedCuts()).results, age, { pelvisHeld: true }) : null
   const plan = hasPlan()
     ? [
         ...planSteps().map((s) => ({ name: `${s.name} (planned)`, short: s.name, value: s.value, note: 'the pelvis held still' })),
-        ...planChanges().map(({ before: b, after: a }) => ({
+        ...planChanges(sag).map(({ before: b, after: a }) => ({
           name: `${a.label} after the plan (${a.key})`, short: `${a.key} after plan`, value: formatValue(a), note: `before ${formatValue(b)}`,
         })),
+        ...(g && ga
+          ? [{ name: 'GAP score after the plan', short: 'GAP after plan', value: scoreText(ga, true), note: `before ${scoreText(g, true)}; ${gapClipNote(ga)}` }]
+          : []),
       ]
     : []
-  const results = resultsClipboard(doc, sagittal(), measureName, plan)
+  const results = resultsClipboard(doc, sag, measureName, [...scores, ...plan])
   if (!results) return toast('Nothing to copy yet')
   try {
     await copyResults(results)
@@ -2438,11 +2548,15 @@ $('btn-share').addEventListener('click', async () => {
   try {
     const cuts = shownCuts()
     const photo = src
+    const shown = shownSagittal()
+    // The GAP score of the values the footer shows: with the plan shown, its pelvic part is left open.
+    const g = gapFromResults(shown.results, age, { pelvisHeld: cuts.length > 0 })
     const outcome = await exportView({
-      src, doc: shownDoc(), tone, M: viewMat(), W, H, sagittal: shownSagittal(), focus, overlay: !planTool(tool),
+      src, doc: shownDoc(), tone, M: viewMat(), W, H, sagittal: shown, focus, overlay: !planTool(tool),
       paint: cuts.length ? (c) => drawPieces(c, photo, cuts, 0.25) : undefined,
       decorate: doc.pso?.length || doc.cages?.length ? (c, M, k) => drawPlanMarks(c, M, k, false) : undefined,
       note: planNote(),
+      items: g ? [`GAP ${scoreText(g)}`] : [],
     })
     if (outcome === 'downloaded') toast('Image saved')
   } catch {
