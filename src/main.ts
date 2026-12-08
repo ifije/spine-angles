@@ -9,6 +9,7 @@ import {
   Wedge, WedgeProblem, makeWedge, isWedge, Cage, CageProblem, makeCage, isCage, Cut, psoCut, cageCut, moveThrough,
   moveFeaturesThrough, moveLinesThrough, discOutline, distToOutline, cageClash,
 } from './osteotomy'
+import { psoStops, psoCorrection, psoStop } from './osteotomy'
 import { loadPhoto, rotate90, flipH, toneCss, Tone } from './image'
 import { enhanceStrip, stripBox, stripWidthFrom } from './enhance'
 import { exportView, resultsClipboard, copyResults, saveLabels, fileStamp } from './export'
@@ -53,8 +54,11 @@ let tone: Tone = { brightness: 1, contrast: 1, invert: false }
 
 type Tool = ToolKind | 'guided' | 'pso' | 'cage' | null
 let tool: Tool = null
-/** How far the planned osteotomy is closed: 0 open, 1 closed. Not part of the document, so undo leaves it. */
-let psoClose = 0
+/**
+ * Whether the PSO's correction is shown on the photo (it is put back while points are tapped). How far the wedge is
+ * drawn closed comes from the plan itself (see psoClose), so undo, the slider and the picture always agree.
+ */
+let psoShown = true
 /** Whether the cages' changes of their disc angles are shown on the photo (they are put back while points are tapped). */
 let cageShown = true
 /** The cage the Cage tool is changing (its place in doc.cages), or null for none chosen. */
@@ -152,6 +156,16 @@ const sagittal = () => compute(doc.features, { tilt: doc.tilt, facing: facingOve
 /** The planned osteotomy once its three points are there (or why they make no wedge), else null. */
 const wedge = (): Wedge | WedgeProblem | null =>
   doc.pso?.length === 3 ? makeWedge(doc.pso[0], doc.pso[1], doc.pso[2], doc.tilt) : null
+/** The PSO's correction the plan holds, degrees: the slider's, within 0 and the wedge's angle (0 without a wedge). */
+function psoCorr(): number {
+  const w = wedge()
+  return isWedge(w) ? Math.min(Math.max(doc.psoDeg ?? 0, 0), w.deg) : 0
+}
+/** How far the wedge is drawn closed (0 open, 1 closed): the plan's correction while the PSO is shown, else none. */
+function psoClose(): number {
+  const w = wedge()
+  return psoShown && isWedge(w) ? psoCorr() / w.deg : 0
+}
 /**
  * Which way the patient faces, for the cage: the Facing button, else the landmarks' endplates, else the cage's own taps
  * (the front corner of each endplate is asked for first).
@@ -184,18 +198,18 @@ function cageCutOf(i: number): Cut | null {
 function shownCuts(): Cut[] {
   const cuts: Cut[] = []
   const w = wedge()
-  if (isWedge(w) && psoClose > 0) cuts.push(psoCut(w, psoClose, doc.tilt))
+  if (isWedge(w) && psoClose() > 0) cuts.push(psoCut(w, psoClose(), doc.tilt))
   if (cageShown) cagesOf().forEach((_, i) => {
     const c = cageCutOf(i)
     if (c) cuts.push(c)
   })
   return cuts
 }
-/** The whole plan: the PSO closed, each cage at its angle. */
+/** The whole plan: the PSO at its correction, each cage at its angle. */
 function plannedCuts(): Cut[] {
   const cuts: Cut[] = []
   const w = wedge()
-  if (isWedge(w)) cuts.push(psoCut(w, 1, doc.tilt))
+  if (isWedge(w) && psoCorr() > 0) cuts.push(psoCut(w, psoCorr() / w.deg, doc.tilt))
   cagesOf().forEach((_, i) => {
     const c = cageCutOf(i)
     if (c) cuts.push(c)
@@ -276,7 +290,7 @@ function drawPlanMarks(ctx: CanvasRenderingContext2D, M: Mat, k: number, onScree
   const cuts = shownCuts()
   if (doc.pso?.length) {
     const others = cuts.filter((c) => c.kind !== 'pso')
-    drawWedge(ctx, M, doc.pso, wedge(), psoClose, k, onScreen && tool === 'pso' && psoClose === 0, (p) => moveThrough(others, p))
+    drawWedge(ctx, M, doc.pso, wedge(), psoClose(), k, onScreen && tool === 'pso' && psoCorr() === 0, (p) => moveThrough(others, p))
   }
   const cages = cagesOf()
   const out = onScreen && tool === 'cage'
@@ -499,6 +513,7 @@ function dropPartials() {
   doc.measures = doc.measures.filter(isDone)
   for (const f of FEATURES) if (!isComplete(doc.features, f.id)) delete doc.features[f.id]
   if (partialP) delete doc.pso
+  if (partialP) delete doc.psoDeg
   if (partialC) {
     doc.cages = cagesOf().filter((g) => g.pts.length === 4)
     if (!doc.cages.length) delete doc.cages
@@ -518,7 +533,7 @@ const placing = () =>
   !!tool && (tool === 'pso' ? (doc.pso?.length ?? 0) < 3 : tool === 'cage' ? placingCage() : true)
 
 /** How the plan was shown before it was opened to place points, to show it so again once they are placed. */
-let reopen: { pso: number; cages: boolean } | null = null
+let reopen: { pso: boolean; cages: boolean } | null = null
 
 /**
  * Taps work on the photo as it is: a plan that moves the picture is put back first. It stays planned. `keep`: a plan tool
@@ -528,9 +543,8 @@ let reopen: { pso: number; cages: boolean } | null = null
 function openPlan(keep = false) {
   if (!keep) reopen = null
   if (!shownCuts().length) return
-  if (keep) reopen = { pso: psoClose, cages: cageShown }
-  psoClose = 0
-  psoSlider.value = '0'
+  if (keep) reopen = { pso: psoShown, cages: cageShown }
+  psoShown = false
   cageShown = false
   toast('Plan opened to place points')
 }
@@ -540,8 +554,8 @@ function openPlan(keep = false) {
  * wedge starts open; the cages show their changes.
  */
 function showPlanAgain(newWedge: boolean) {
-  if (reopen && !newWedge && isWedge(wedge())) psoClose = reopen.pso
-  psoSlider.value = String(Math.round(psoClose * 100))
+  // A new wedge (at 0) is shown, so that its slider moves the picture.
+  psoShown = reopen && !newWedge && isWedge(wedge()) ? reopen.pso : true
   cageShown = true
   reopen = null
 }
@@ -595,6 +609,7 @@ function armPlan(which: 'pso' | 'cage') {
   }
   if (placing()) openPlan(true)
   else if (which === 'cage') cageShown = true
+  else psoShown = true
   openSheet(null)
   refresh()
   if (doc.measures.length || Object.keys(doc.features).length) toast('Landmarks hidden while you plan; Done brings them back')
@@ -637,7 +652,7 @@ function removePlan() {
   pushUndo()
   delete doc.pso
   delete doc.cages
-  psoClose = 0
+  delete doc.psoDeg
   cageSel = null
   cageNew = false
   reopen = null
@@ -649,7 +664,7 @@ function removePso() {
   if (!doc.pso) return
   pushUndo()
   delete doc.pso
-  psoClose = 0
+  delete doc.psoDeg
   if (tool === 'pso') tool = null
   refresh()
 }
@@ -665,24 +680,53 @@ psoSlider.max = '100'
 psoSlider.step = '1'
 psoSlider.value = '0'
 psoSlider.setAttribute('aria-label', 'How far the wedge is closed')
+let psoBefore: string | null = null
 psoSlider.addEventListener('input', () => {
-  psoClose = Number(psoSlider.value) / 100
-  reopen = null
-  // Only the picture and the hint's text follow while sliding; the rest catches up when the finger lifts.
   const w = wedge()
-  if (isWedge(w)) $('hint-text').textContent = psoText(w)
+  if (!isWedge(w)) return
+  if (psoBefore === null) psoBefore = snapshot()
+  setPsoStop(w, Number(psoSlider.value))
+  // Only the picture and the hint's text follow while sliding; the rest catches up when the finger lifts.
+  $('hint-text').textContent = psoText(w)
   requestDraw()
 })
-psoSlider.addEventListener('change', () => {
+/** The finger lifts (or the browser says the value changed): one undo step, if the correction changed. */
+function endPsoSlide() {
+  if (psoBefore !== null && psoBefore !== snapshot()) pushUndo(psoBefore)
+  psoBefore = null
   planSliding = false
   refresh()
-})
+}
+psoSlider.addEventListener('change', endPsoSlide)
 psoSlider.addEventListener('pointerdown', () => (planSliding = true))
-psoSlider.addEventListener('pointerup', () => (planSliding = false))
-psoSlider.addEventListener('pointercancel', () => (planSliding = false))
+psoSlider.addEventListener('pointerup', endPsoSlide)
+psoSlider.addEventListener('pointercancel', endPsoSlide)
 
+/** A stop of the slider made the plan's correction (none kept at 0), and shown. */
+function setPsoStop(w: Wedge, stop: number) {
+  const c = psoCorrection(stop, w.deg)
+  if (c > 0) doc.psoDeg = c
+  else delete doc.psoDeg
+  psoShown = true
+  reopen = null
+}
+
+/** The bar counts the degrees of correction added, out of the wedge's angle; never a percent. */
 function psoText(w: Wedge): string {
-  return psoClose === 0 ? `PSO ${Math.round(w.deg)}°: slide to close` : `PSO ${Math.round(w.deg)}°, ${Math.round(psoClose * 100)}% closed`
+  const W = Math.round(w.deg)
+  const s = psoStop(psoCorr(), w.deg)
+  return s === 0 ? `PSO 0° of ${W}°: slide to close` : s >= psoStops(w.deg) ? `PSO ${W}° of ${W}°, closed` : `PSO ${s}° of ${W}°`
+}
+
+/** One stop of the slider down or up, from the buttons beside the text: one undo step a tap. */
+function stepPso(by: 1 | -1) {
+  const w = wedge()
+  if (!isWedge(w)) return
+  const s = psoStop(psoCorr(), w.deg) + by
+  if (s < 0 || s > psoStops(w.deg)) return
+  pushUndo()
+  setPsoStop(w, s)
+  refresh()
 }
 
 // ---------------------------------------------------------------- interbody cage
@@ -905,7 +949,7 @@ function onTap(screen: Pt) {
     pushUndo()
     ;(doc.pso ??= []).push(p)
     if (doc.pso.length === 3) {
-      psoClose = 0
+      delete doc.psoDeg
       showPlanAgain(true)
     }
     refresh()
@@ -1116,7 +1160,7 @@ function clearAll() {
   doc.features = {}
   delete doc.pso
   delete doc.cages
-  psoClose = 0
+  delete doc.psoDeg
   cageSel = null
   cageNew = false
   reopen = null
@@ -1164,7 +1208,7 @@ function hitHandle(screen: Pt, radius: number): Handle | null {
   // shown below it carry them, and a drag is carried back); while its three points go down, every tap places one (two
   // back points can be a few pixels apart).
   if (tool === 'pso') {
-    if ((doc.pso?.length ?? 0) < 3 || psoClose > 0) return null
+    if ((doc.pso?.length ?? 0) < 3 || psoCorr() > 0) return null
     const others = shownCuts()
     const show = (x: Pt) => moveThrough(others, x)
     doc.pso!.forEach((_, i) => consider({ pts: doc.pso!, i, show }))
@@ -1424,7 +1468,17 @@ function updateHint() {
       actions.append(button('Remove', removePso, 'danger'), button('Done', finishPlan))
     } else {
       text = psoText(w)
-      psoSlider.value = String(Math.round(psoClose * 100))
+      // − and + beside the text, a degree at a time; the slider and Done on the line below.
+      hint.classList.add('two', 'more')
+      const stop = psoStop(psoCorr(), w.deg)
+      for (const [label, by, name] of [['−', -1, 'One degree less'], ['+', 1, 'One degree more']] as const) {
+        const b = button(label, () => stepPso(by), 'step')
+        b.setAttribute('aria-label', name)
+        b.disabled = by < 0 ? stop === 0 : stop >= psoStops(w.deg)
+        more.append(b)
+      }
+      psoSlider.max = String(psoStops(w.deg))
+      psoSlider.value = String(stop)
       actions.append(psoSlider, button('Done', finishPlan))
     }
   } else if (src && tool === 'cage') {
@@ -1546,6 +1600,10 @@ const PELVIS_KEYS = ['PI', 'PT', 'SS']
 interface PlanStep {
   name: string
   value: string
+  /** The value as Results' row shows it, where that is shorter than `value` (which is what Copy results gives). */
+  row?: string
+  /** A few words under the name in Results, if any. */
+  note?: string
   remove: () => void
   /** Its tool, with this step to change. */
   edit: () => void
@@ -1555,7 +1613,10 @@ interface PlanStep {
 function planSteps(): PlanStep[] {
   const out: PlanStep[] = []
   const w = wedge()
-  if (isWedge(w)) out.push({ name: 'PSO wedge', value: `${w.deg.toFixed(1)}°`, remove: removePso, edit: () => editPlan('pso') })
+  const c = psoCorr()
+  // The correction where the slider stands; short of the whole wedge, the wedge it is part of.
+  const of = isWedge(w) && c < w.deg - 1e-9 ? `of a ${w.deg.toFixed(1)}° wedge${c > 0 ? '' : ', not closed yet'}` : undefined
+  if (isWedge(w)) out.push({ name: 'PSO correction', value: `${c.toFixed(1)}°${of ? ` ${of}` : ''}`, row: `${c.toFixed(1)}°`, note: of, remove: removePso, edit: () => editPlan('pso') })
   cagesOf().forEach((_, i) => {
     const c = cageAt(i)
     if (!isCage(c)) return
@@ -1566,6 +1627,8 @@ function planSteps(): PlanStep[] {
   })
   return out
 }
+/** A step of the plan as Copy results gives it. */
+const stepClip = (s: PlanStep) => ({ name: `${s.name} (planned)`, short: s.name, value: s.value, note: 'the pelvis held still' })
 
 /** What the whole plan does: each sagittal measure before and after it (those it leaves alone are skipped). */
 function planChanges(before = sagittal()): { before: Result; after: Result }[] {
@@ -1589,8 +1652,15 @@ function renderPlan(body: HTMLElement, before: ReturnType<typeof compute>) {
     row.addEventListener('click', (e) => {
       if (!(e.target as Element).closest('button')) s.edit()
     })
-    row.append(el('div', 'name', s.name), el('div', 'val', s.value), button('✕', s.remove))
+    const name = el('div', 'name', s.name)
+    if (s.note) name.append(el('small', '', s.note))
+    row.append(name, el('div', 'val', s.row ?? s.value), button('✕', s.remove))
     body.append(row)
+  }
+  // A plan that changes nothing yet has no "after": only its steps, and how to make it change something.
+  if (!plannedCuts().length) {
+    body.append(el('div', 'empty-note', 'Slide to close the wedge, or set a cage\'s angle, to see what the plan changes.'))
+    return
   }
   const changes = planChanges(before)
   for (const { before: b, after: a } of changes) {
@@ -1701,7 +1771,11 @@ function focusAge() {
 function planNote(): string | undefined {
   const parts: string[] = []
   const w = wedge()
-  if (isWedge(w)) parts.push(`PSO ${Math.round(w.deg)}° ${psoClose >= 1 ? 'closed' : psoClose > 0 ? `${Math.round(psoClose * 100)}% closed` : 'open'}`)
+  if (isWedge(w)) {
+    const W = Math.round(w.deg)
+    const s = psoStop(psoCorr(), w.deg)
+    parts.push(`PSO ${s >= psoStops(w.deg) ? `${W}°` : `${s}° of ${W}°`}${psoCorr() > 0 && psoClose() === 0 ? ' (not shown)' : ''}`)
+  }
   const many = cagesOf().length > 1
   cagesOf().forEach((_, i) => {
     const c = cageAt(i)
@@ -1964,7 +2038,7 @@ async function openPhoto(file: Blob) {
   undoStack = []
   tone = { brightness: 1, contrast: 1, invert: false }
   tool = null
-  psoClose = 0
+  psoShown = true
   cageShown = true
   cageSel = null
   cageNew = false
@@ -2506,7 +2580,7 @@ $('btn-copy').addEventListener('click', async () => {
   if (sw) scores.push({ name: 'Schwab modifiers', short: 'Schwab', value: sw, note: '' })
   const ga = hasPlan() ? gapFromResults(sagittalWith(plannedCuts()).results, age, { pelvisHeld: true }) : null
   const plan = hasPlan()
-    ? [
+    ? !plannedCuts().length ? planSteps().map(stepClip) : [
         ...planSteps().map((s) => ({ name: `${s.name} (planned)`, short: s.name, value: s.value, note: 'the pelvis held still' })),
         ...planChanges(sag).map(({ before: b, after: a }) => ({
           name: `${a.label} after the plan (${a.key})`, short: `${a.key} after plan`, value: formatValue(a), note: `before ${formatValue(b)}`,

@@ -29,6 +29,8 @@ export interface Doc {
   auto?: Partial<Record<FeatureId, number>>
   /** A planned osteotomy (PSO): the hinge, then the two back points (fewer while it is being placed). */
   pso?: Pt[]
+  /** The PSO's correction set on its closing slider, degrees (none: 0); never counted beyond the wedge's angle. */
+  psoDeg?: number
   /** The planned interbody cages, in the order made (only the last can be part-placed). */
   cages?: PlannedCage[]
 }

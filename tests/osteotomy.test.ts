@@ -8,6 +8,7 @@ import {
   makeWedge, isWedge, moveFeatures, movePoint, pieces, Wedge, makeCage, isCage, cageCut, psoCut, moveThrough,
   moveFeaturesThrough, Cut, fromBelow, discOutline, outlinesOverlap, insideOutline, distToOutline, cageClash,
 } from '../src/osteotomy'
+import { psoStops, psoCorrection, psoStop } from '../src/osteotomy'
 
 const P = (x: number, y: number) => ({ x, y })
 
@@ -118,6 +119,38 @@ describe('PSO wedge', () => {
     // The bone between the cuts belongs to neither.
     const inWedge = P(470, 790)
     expect(inside(moving, inWedge) || inside(still, inWedge)).toBe(false)
+  })
+})
+
+describe('PSO correction counted in degrees', () => {
+  it('has a stop for each whole degree of the wedge, at least one', () => {
+    for (const [d, want] of [[34.6, 35], [34.4, 34], [34.5, 35], [17.7, 18], [0.6, 1]]) expect(psoStops(d), `${d}`).toBe(want)
+  })
+
+  it('gives the correction at a stop: none at 0, the stop itself, the whole wedge at the last stop', () => {
+    const cases: [number, number, number][] = [
+      [0, 34.6, 0], [-1, 34.6, 0], [20, 34.6, 20], [34, 34.6, 34], [35, 34.6, 34.6], [40, 34.6, 34.6],
+      [33, 34.4, 33], [34, 34.4, 34.4], [1, 0.6, 0.6],
+    ]
+    for (const [stop, d, want] of cases) expect(psoCorrection(stop, d), `${stop} of ${d}`).toBe(want)
+  })
+
+  it('finds the stop that shows a correction, and every stop comes back to itself', () => {
+    const cases: [number, number, number][] = [
+      [0, 34.6, 0], [20, 34.6, 20], [34.6, 34.6, 35], [34.4, 34.4, 34], [50, 34.4, 34], [34.5, 34.6, 34], [0.2, 34.6, 1],
+    ]
+    for (const [c, d, want] of cases) expect(psoStop(c, d), `${c} of ${d}`).toBe(want)
+    for (const d of [17.7, 27.8, 34.4, 34.6]) {
+      for (let s = 0; s <= psoStops(d); s++) expect(psoStop(psoCorrection(s, d), d), `stop ${s} of ${d}`).toBe(s)
+    }
+  })
+
+  it('adds exactly the correction to lordosis and leaves the pelvis alone', () => {
+    const w = makeWedge(HINGE, BACK_UP, BACK_LOW)
+    if (!isWedge(w)) throw new Error('no wedge')
+    const { before, after: a } = after(F, w, 10 / w.deg)
+    expect(val(a, 'LL') - val(before, 'LL')).toBeCloseTo(10, 9)
+    for (const k of ['PI', 'PT', 'SS']) expect(val(a, k)).toBeCloseTo(val(before, k), 9)
   })
 })
 

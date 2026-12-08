@@ -78,6 +78,25 @@ export function makeWedge(h: Pt, a: Pt, c: Pt, tilt = 0): Wedge | WedgeProblem {
 
 export const isWedge = (w: Wedge | WedgeProblem | null | undefined): w is Wedge => !!w && typeof w !== 'string'
 
+// The PSO's closing slider counts the correction added in whole degrees: stop 0 is the wedge open, the last stop the
+// wedge closed, which adds the wedge's angle as drawn (not always a whole number).
+
+/** The slider's last stop for a wedge of `wedgeDeg` degrees. */
+export const psoStops = (wedgeDeg: number): number => Math.max(1, Math.round(wedgeDeg))
+
+/** The correction, degrees, at a stop: none at 0, the stop itself between, the whole wedge at the last stop. */
+export function psoCorrection(stop: number, wedgeDeg: number): number {
+  if (stop <= 0) return 0
+  return stop >= psoStops(wedgeDeg) ? wedgeDeg : stop
+}
+
+/** The stop that shows a correction: the last only for the whole wedge, so a stop short of it never reads as closed. */
+export function psoStop(corr: number, wedgeDeg: number): number {
+  if (corr <= 0) return 0
+  if (corr >= wedgeDeg - 1e-9) return psoStops(wedgeDeg)
+  return Math.min(psoStops(wedgeDeg) - 1, Math.max(1, Math.round(corr)))
+}
+
 /** Whether a point is on the side that moves (above the wedge's middle line). */
 export const moves = (w: Wedge, p: Pt): boolean => Math.sign(cross(w.b, sub(p, w.h))) === Math.sign(cross(w.b, w.u))
 

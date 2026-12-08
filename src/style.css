@@ -222,7 +222,7 @@ button.big { min-height: 52px; padding: 0 22px; font-size: 17px; border-radius: 
 #hint.two #hint-text { flex: 1 1 100%; }
 #hint.two #hint-actions { flex: 1 1 100%; }
 #hint.two #hint-actions input[type='range'] { flex: 1 1 auto; width: auto; min-width: 0; }
-#hint-actions button.step { min-width: 44px; padding: 0; font-size: 20px; }
+#hint-actions button.step, #hint-more button.step { min-width: 44px; min-height: 44px; padding: 0; font-size: 20px; }
 /* Buttons beside the hint's text (the Cage tool's Add and Delete), the slider and Done on the line below. */
 #hint-more { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 #hint-more:empty { display: none; }

@@ -445,7 +445,8 @@ export function drawWedge(
     const b = { x: (S(w.pU).x + pL.x) / 2 - h.x, y: (S(w.pU).y + pL.y) / 2 - h.y }
     const bn = Math.hypot(b.x, b.y) || 1
     const q = { x: h.x - (b.x / bn) * 30 * k, y: h.y - (b.y / bn) * 30 * k }
-    const text = t === 0 ? `${Math.round(w.deg)}°` : t >= 1 ? `${Math.round(w.deg)}° closed` : `${Math.round(w.deg * (1 - t))}° open`
+    // Open or closed, the wedge's angle; part closed, the correction shown so far of it.
+    const text = t > 0 && t < 1 ? `${Math.round(w.deg * t)}° of ${Math.round(w.deg)}°` : `${Math.round(w.deg)}°`
     ctx.font = `700 ${14 * k}px -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'

@@ -95,8 +95,8 @@ Tap **PSO** in the bottom bar to plan a pedicle subtraction osteotomy on the pho
 
 1. Tap the **hinge**: the front of the vertebral body, where the wedge comes to a point.
 2. Tap the two **back points**, where the upper and lower cuts meet the back wall of the body, in either order. Both cuts carry on straight through the posterior elements, so everything inside the wedge is taken out. The wedge angle is shown at the hinge. Drag any of the three points to adjust them.
-3. Drag the **slider** to close the wedge. Everything above it turns about the hinge; the pelvis and everything below stay where they are.
-4. Tap **Done**. The landmarks come back, those above the wedge moved with it, and **Results** shows the *Plan* section: the wedge, and LL, L4–S1, PI−LL, L1PA, T4PA and TPA (and anything else the plan changes) before and after. Its **Clear** removes the plan; **✕** beside a step removes that step.
+3. Drag the **slider** to close the wedge. The bar counts the degrees of correction as they are added, from 0 with the wedge open up to the wedge's full angle when it is closed, for example *PSO 20° of 34°*. Tap **−** or **+** to move it one degree at a time. Everything above the wedge turns about the hinge; the pelvis and everything below stay where they are.
+4. Tap **Done**. The landmarks come back, those above the wedge moved with it, and **Results** shows the *Plan* section: the PSO's correction where the slider stands (lordosis gains the same number of degrees), and LL, L4–S1, PI−LL, L1PA, T4PA and TPA (and anything else the plan changes) before and after. Until the slider is moved the correction is 0, and Results lists the wedge alone. Its **Clear** removes the plan; **✕** beside a step removes that step.
 
 ### Planning an interbody cage
 

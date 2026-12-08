@@ -17,6 +17,7 @@ See [PLAN.md](PLAN.md) for the full plan. Live at https://ifije.github.io/spine-
 - [x] What the app gives, and who made it (0.11.2): one line of what it gives (the last note on the start screen, the top of the README, `llms.txt`), the app in plain words for search results, link previews and the home screen, and the maker's name with a link to the issues page (start screen, the foot of How to use, the README). All from `src/help.json` (`gives`, `describe`, `madeBy`); the GitHub description is set by hand and must follow
 - [ ] Cite the sources of the age-adjusted targets (Lafage), the expected L1PA (Hills) and the TPA figure in the README, each checked against the paper first
 - [x] Geometry module with unit tests
+- [x] PSO in degrees (0.11.3): the closing slider counts the degrees of correction added, from 0 to the wedge as drawn, with − and + for one degree; Results count the correction where the slider stands
 - [x] Loupe and draggable points
 - [x] Tools: Cobb, three-point angle, slope to horizontal/vertical (under one Tools button since 0.8.1)
 - [x] Undo, delete, clear
