@@ -142,6 +142,9 @@ button.big { min-height: 52px; padding: 0 22px; font-size: 17px; border-radius: 
   text-align: center;
   background: var(--bg);
   overflow: auto;
+  /* One finger scrolls it up and down (main.ts lets those moves through); a pull past its edges stays inside it. */
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 /* Centred while it fits; scrolls from the top when an opened section makes it taller than the screen. */
 #empty > :first-child { margin-top: auto; }

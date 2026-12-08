@@ -11,6 +11,7 @@ See [PLAN.md](PLAN.md) for the full plan. Live at https://ifije.github.io/spine-
 
 ## Phase 1 — Quick measure
 - [x] Image load (camera/library/paste/drop), downscale, EXIF orientation
+- [x] The start screen scrolls by one finger when it is taller than the screen (0.11.1): it could not be moved at all, so on a short phone Credits and the detector file's section were out of reach
 - [x] Canvas viewer: pinch-zoom, pan, rotate, flip, brightness/contrast/invert
 - [x] Level (fine rotation) for tilted photos
 - [x] Geometry module with unit tests

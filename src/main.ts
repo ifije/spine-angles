@@ -1341,6 +1341,26 @@ cvOverlay.addEventListener('wheel', (e) => {
   zoomAt(eventPos(e), Math.exp(-e.deltaY * 0.0015))
 }, { passive: false })
 
+// The start screen scrolls by one finger when it is taller than its box (a short phone, or Credits open). This listener
+// hears a finger move before the page-wide blocker below does, and keeps from the blocker the moves that scroll the
+// start screen. A pull past the top or bottom edge is left to the blocker: a browser that does not keep such a pull
+// inside the box (Safari before iOS 16) would drag the whole page with it. Two fingers are left to the blocker too.
+const startScreen = $('empty')
+let fingerStartY = 0
+const oneFingerDown = (e: TouchEvent) => { if (e.touches.length === 1) fingerStartY = e.touches[0].clientY }
+document.addEventListener('touchstart', oneFingerDown, { capture: true, passive: true })
+document.addEventListener('touchend', oneFingerDown, { capture: true, passive: true })
+document.addEventListener('touchmove', (e) => {
+  if (!(e.target as Element).closest?.('#empty')) return
+  // A scroll already under way cannot be cancelled, so there is nothing for the blocker to do.
+  if (!e.cancelable) { e.stopPropagation(); return }
+  const room = startScreen.scrollHeight - startScreen.clientHeight
+  if (e.touches.length !== 1 || room <= 1) return
+  const dy = e.touches[0].clientY - fingerStartY
+  const pastEdge = (startScreen.scrollTop <= 0 && dy > 0) || (startScreen.scrollTop >= room - 1 && dy < 0)
+  if (!pastEdge) e.stopPropagation()
+}, { capture: true, passive: true })
+
 // Stop Safari's page-level pinch and rubber-band scrolling; the sheet still scrolls.
 document.addEventListener('gesturestart', (e) => e.preventDefault())
 document.addEventListener('touchmove', (e) => {
