@@ -12,6 +12,13 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <title>Spine Angles</title>
+    <!-- generated:meta begin: made from src/help.json by scripts/make_guide.mjs --write. Do not edit by hand. -->
+    <meta name="description" content="Measure pelvic incidence, pelvic tilt, lordosis and the pelvic angles on a phone photo of a spine radiograph. Gives the GAP score and the SRS-Schwab PT and PI−LL modifiers. Approximate; not a medical device." />
+    <meta property="og:title" content="Spine Angles" />
+    <meta property="og:description" content="Measure pelvic incidence, pelvic tilt, lordosis and the pelvic angles on a phone photo of a spine radiograph. Gives the GAP score and the SRS-Schwab PT and PI−LL modifiers. Approximate; not a medical device." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ifije.github.io/spine-angles/" />
+    <!-- generated:meta end -->
   </head>
   <body>
     <div id="app">
@@ -38,13 +45,21 @@
         <section id="empty">
           <img src="icon.svg" alt="" width="72" height="72" />
           <h1>Spine Angles</h1>
-          <p>Quick angle measurements on a photo of a radiograph.</p>
+          <p>
+            Quick angle measurements on a photo of a radiograph.
+            <!-- generated:made-by begin: made from src/help.json by scripts/make_guide.mjs --write. Do not edit by hand. -->
+            <span class="by" id="made-by">Made by Ifije Ohiorhenuan, MD, spine surgeon.</span>
+            <!-- generated:made-by end -->
+          </p>
           <button id="btn-open-big" class="primary big">Take or choose a photo</button>
           <button id="btn-help-start" class="help-open">How to use</button>
           <ul>
             <li>Shoot square-on to the screen, or use a screenshot. A tilted photo skews angles.</li>
             <li id="note-privacy">Your photo stays on this device. Nothing is uploaded.</li>
             <li>Approximate measurements for convenience, not for diagnostic use.</li>
+            <!-- generated:gives begin: made from src/help.json by scripts/make_guide.mjs --write. Do not edit by hand. -->
+            <li id="note-gives">What it gives: PI, PT, SS, LL and PI−LL; the L1, T4 and T1 pelvic angles (L1PA, T4PA, T1PA); the GAP score; SRS-Schwab modifiers and age-adjusted targets for PT and PI−LL; PSO and cage angles, before and after.</li>
+            <!-- generated:gives end -->
           </ul>
           <p id="auto-line">
             <span id="auto-text">Automatic landmark guess: getting ready…</span>
@@ -235,6 +250,8 @@
             <div class="help-foot">
               <h3>Version</h3>
               <p id="help-version"></p>
+              <p id="help-by">Made by Ifije Ohiorhenuan, MD, spine surgeon.</p>
+              <p id="help-contact">Questions or problems: <a href="https://github.com/ifije/spine-angles/issues" target="_blank" rel="noopener">open an issue on GitHub</a>. Issues are public: no patient pictures or details.</p>
               <p><a href="https://github.com/ifije/spine-angles/blob/main/README.md" target="_blank" rel="noopener">Full guide</a></p>
               <div class="help-ai">
                 <p>Using an AI assistant? Give it the guide, not the X-ray.</p>

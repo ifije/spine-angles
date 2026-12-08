@@ -151,6 +151,8 @@ button.big { min-height: 52px; padding: 0 22px; font-size: 17px; border-radius: 
 #empty > :last-child { margin-bottom: auto; }
 #empty h1 { margin: 4px 0 0; font-size: 24px; }
 #empty p { margin: 0 0 10px; color: var(--muted); }
+/* Who made the app: a small second line of the first paragraph. */
+#empty .by { display: block; margin-top: 3px; font-size: 12.5px; }
 #empty ul { max-width: 340px; margin: 14px 0 0; padding-left: 18px; text-align: left; color: var(--muted); font-size: 13.5px; }
 #empty li { margin: 6px 0; }
 #auto-line { max-width: 340px; margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; color: var(--muted); font-size: 13px; }

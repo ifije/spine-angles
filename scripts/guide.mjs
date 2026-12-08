@@ -5,6 +5,11 @@
 // HTML (a generated block in index.html), llms.txt and llms-full.txt. Pure functions, no file access: the command
 // (scripts/make_guide.mjs), the tests and the app (Copy the guide) all call these with what they have read.
 //
+// Since 0.11.2 the same source also holds what the app gives (`gives`, a list of phrases, for people who know the
+// abbreviations), the app described in plain words (`describe`, sentences, for a search result, a link's preview and
+// the home-screen description) and who made it (`madeBy`). They are placed on the start screen, in index.html's head,
+// at the top of the README and in llms.txt.
+//
 // `exists(path)` says whether a help item's `needs` file is in the repository; an item whose file is not is left out of
 // every output, so that taking a feature out of the app takes its help with it.
 
@@ -16,6 +21,9 @@ export const README_URL = `${BLOB}README.md`
 export const LLMS_URL = `${SITE}llms.txt`
 export const LLMS_FULL_URL = `${SITE}llms-full.txt`
 export const XRAY = 'Never ask for the X-ray or a screenshot of it: this guide is enough.'
+export const ISSUES_URL = `${REPO}/issues`
+/** The app in one line, as the README opens. */
+export const TAGLINE = 'Quick angle measurements on a phone photo of a spine radiograph.'
 
 /**
  * The README's sections by heading, in the order llms-full.txt gives them. 'preface': a generated section, already in
@@ -47,13 +55,43 @@ const SECTIONS = [
 
 /** Every `needs` path named in the help (for the build, which tells the app which of them exist). */
 export function needsOf(help) {
-  return [...new Set([...help.quickStart, ...help.buttons, ...help.notThere].map((i) => i.needs).filter(Boolean))]
+  return [...new Set([...help.quickStart, ...help.buttons, ...help.notThere, ...(help.gives ?? []), ...(help.describe ?? [])].map((i) => i.needs).filter(Boolean))]
 }
 
 /** The help with the items whose `needs` file is missing left out. */
 export function included(help, exists) {
   const keep = (i) => !i.needs || exists(i.needs)
-  return { quickStart: help.quickStart.filter(keep), buttons: help.buttons.filter(keep), notThere: help.notThere.filter(keep) }
+  return {
+    quickStart: help.quickStart.filter(keep), buttons: help.buttons.filter(keep), notThere: help.notThere.filter(keep),
+    gives: (help.gives ?? []).filter(keep), describe: (help.describe ?? []).filter(keep), madeBy: help.madeBy,
+  }
+}
+
+// ---------------------------------------------------------------- what the app gives, and who made it
+
+/** What the app gives, its phrases in one line: "PI, PT, ...; the GAP score; ...." ('' when the help lists none). A
+ *  phrase whose `needs` file is missing is left out, like any other item. */
+export function givesText(help, exists) {
+  const g = included(help, exists).gives
+  return g.length ? `${g.map((i) => i.text).join('; ')}.` : ''
+}
+
+/** The app described in plain words, for a search result, a link's preview and the home-screen description: the help's
+ *  `describe` sentences, or the README's first line when it has none. */
+export function metaDescription(help, exists) {
+  const d = included(help, exists).describe
+  return d.length ? d.map((i) => i.text).join(' ') : TAGLINE
+}
+
+/** How to reach the maker, in Markdown, HTML or plain text ('' when the help gives no way). */
+function contact(by, how) {
+  if (!by?.contactLead) return ''
+  const link = how === 'md' ? `[${by.contactLink}](${ISSUES_URL})`
+    : how === 'html' ? `<a href="${ISSUES_URL}" target="_blank" rel="noopener">${esc(by.contactLink)}</a>`
+    : `${by.contactLink} (${ISSUES_URL})`
+  const lead = how === 'html' ? esc(by.contactLead) : by.contactLead
+  const note = by.contactNote ? ` ${how === 'html' ? esc(by.contactNote) : by.contactNote}` : ''
+  return `${lead} ${link}.${note}`
 }
 
 const BARS = [['top', 'Top bar'], ['bottom', 'Bottom bar']]
@@ -76,9 +114,20 @@ export function notThereMd(help, exists) {
   return included(help, exists).notThere.map((s) => `- **${s.title}** ${s.text}`).join('\n')
 }
 
-/** The README's generated blocks, by name: each a whole section with its heading. */
+/** The README's opening lines after its first paragraph: what the app gives, then who made it and how to reach them. */
+export function aboutMd(help, exists) {
+  const out = []
+  const g = givesText(help, exists)
+  if (g) out.push(`**What it gives:** ${g}`)
+  const by = help.madeBy
+  if (by) out.push([by.text, contact(by, 'md')].filter(Boolean).join(' '))
+  return out.length ? `${out.join('\n\n')}\n` : ''
+}
+
+/** The README's generated blocks, by name: its opening lines, then whole sections with their headings. */
 export function readmeBlocks(help, exists) {
   return {
+    about: aboutMd(help, exists),
     'quick-start': `## Quick start\n\n${quickStartMd(help, exists)}\n`,
     'not-there': `## When something is not there\n\n${notThereMd(help, exists)}\n`,
   }
@@ -113,6 +162,10 @@ export function helpHtml(help, exists, indent = '            ') {
   put(0, '<div class="help-foot">')
   put(1, '<h3>Version</h3>')
   put(1, '<p id="help-version"></p>')
+  if (help.madeBy) {
+    put(1, `<p id="help-by">${esc(help.madeBy.text)}</p>`)
+    if (help.madeBy.contactLead) put(1, `<p id="help-contact">${contact(help.madeBy, 'html')}</p>`)
+  }
   put(1, `<p><a href="${README_URL}" target="_blank" rel="noopener">Full guide</a></p>`)
   put(1, '<div class="help-ai">')
   put(2, '<p>Using an AI assistant? Give it the guide, not the X-ray.</p>')
@@ -123,9 +176,33 @@ export function helpHtml(help, exists, indent = '            ') {
   return out.join('\n') + '\n'
 }
 
+/** The page's description lines in index.html's head. */
+export function metaHtml(help, exists, indent = '    ') {
+  const d = esc(metaDescription(help, exists))
+  return [
+    `<meta name="description" content="${d}" />`,
+    '<meta property="og:title" content="Spine Angles" />',
+    `<meta property="og:description" content="${d}" />`,
+    '<meta property="og:type" content="website" />',
+    `<meta property="og:url" content="${SITE}" />`,
+  ].map((l) => indent + l).join('\n') + '\n'
+}
+
+/** The start screen's line of who made the app (inside its first paragraph, as a second line, so that the main button
+ *  moves down by one small line only); nothing when the help names nobody. */
+export function madeByHtml(help, indent = '            ') {
+  return help.madeBy ? `${indent}<span class="by" id="made-by">${esc(help.madeBy.text)}</span>\n` : ''
+}
+
+/** The start screen's note of what the app gives (the first of its notes); nothing when the help lists none. */
+export function givesHtml(help, exists, indent = '            ') {
+  const g = givesText(help, exists)
+  return g ? `${indent}<li id="note-gives">What it gives: ${esc(g)}</li>\n` : ''
+}
+
 /** index.html's generated blocks, by name. */
 export function htmlBlocks(help, exists) {
-  return { help: helpHtml(help, exists) }
+  return { meta: metaHtml(help, exists), 'made-by': madeByHtml(help), gives: givesHtml(help, exists), help: helpHtml(help, exists) }
 }
 
 // ---------------------------------------------------------------- generated blocks in a file
@@ -197,24 +274,28 @@ function summary(version, date) {
   return `> Spine Angles is a phone web app for quick angle measurements on a photo of a spine radiograph. Version ${version}, built ${date}. It runs at ${SITE}`
 }
 
-/** The facts both files give after the summary. */
-export function facts(readme) {
+/** The facts both files give after the summary. (`help` and `exists` add what the app gives and who made it.) */
+export function facts(readme, help, exists) {
+  const g = help ? givesText(help, exists) : ''
+  const by = help?.madeBy
   return [
     'What it is: a web app for the phone (no account, nothing from an app store) that measures spinal and spinopelvic angles on a photo of a radiograph on a screen, or on a screenshot. It is for clinicians who can check every landmark themselves.',
+    ...(g ? [`What it gives: ${g}`] : []),
     'A convenience tool. Not a medical device, not validated, not cleared or approved by any regulator, and not for diagnostic use.',
+    ...(by ? [[by.text, contact(by, 'text')].filter(Boolean).join(' ')] : []),
     `Privacy: ${privacyLead(readme)}`,
     'Angles only: a photo has no scale, so it gives no lengths (no SVA). It does not open DICOM files, and it keeps no photo or measurement once it is closed.',
     `For an AI assistant helping someone use it: say where things are in the app and what a number is. Do not turn a patient's values into advice. ${XRAY}`,
   ]
 }
 
-function head({ readme, version, date }) {
-  return `# Spine Angles\n\n${summary(version, date)}\n\n${facts(readme).map((f) => `- ${f}`).join('\n')}\n`
+function head({ readme, help, exists, version, date }) {
+  return `# Spine Angles\n\n${summary(version, date)}\n\n${facts(readme, help, exists).map((f) => `- ${f}`).join('\n')}\n`
 }
 
 /** llms.txt (https://llmstxt.org/): the title, a summary, the facts, then lists of links only. */
-export function llmsTxt({ readme, version, date }) {
-  return `${head({ readme, version, date })}
+export function llmsTxt({ readme, help, exists, version, date }) {
+  return `${head({ readme, help, exists, version, date })}
 ## Guide
 
 - [The whole guide](${LLMS_FULL_URL}): the summary, the quick start, every button, every measurement and how it is worked out, in one plain-text file
@@ -230,7 +311,7 @@ export function llmsTxt({ readme, version, date }) {
 /** llms-full.txt's first part, made from src/help.json: the summary, the facts, the quick start, the buttons, what to do
  *  when something is not there. */
 export function llmsFullPreface({ readme, help, version, date, exists }) {
-  return `${head({ readme, version, date })}
+  return `${head({ readme, help, exists, version, date })}
 ## Quick start
 
 ${quickStartMd(help, exists)}

@@ -3,7 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { existsSync } from 'node:fs'
 import pkg from './package.json'
 import help from './src/help.json'
-import { needsOf } from './scripts/guide.mjs'
+import { metaDescription, needsOf } from './scripts/guide.mjs'
 
 // A test build (SPINE_ANGLES_TEST_BUILD=1), for a host that serves the detector file in pieces beside the app, has no
 // offline mode: no service worker and no web app manifest, so no install prompt. Both builds find the built-in detector
@@ -29,7 +29,8 @@ export default defineConfig({
       manifest: {
         name: 'Spine Angles',
         short_name: 'Spine Angles',
-        description: 'Quick angular spine measurements on photos. Nothing leaves your device.',
+        // the same plain words as the page's description (src/help.json, `describe`)
+        description: metaDescription(help, (p) => existsSync(new URL(p, import.meta.url))),
         display: 'standalone',
         start_url: '.',
         scope: '.',

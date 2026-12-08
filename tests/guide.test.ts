@@ -27,8 +27,8 @@ const input = { readme, help, version, date, exists }
 function outputs(h: Help, ex: (p: string) => boolean) {
   return {
     readme: Object.values(G.readmeBlocks(h, ex)).join('\n'),
-    html: G.helpHtml(h, ex),
-    llms: G.llmsTxt({ readme, version, date }),
+    html: Object.values(G.htmlBlocks(h, ex)).join('\n'),
+    llms: G.llmsTxt({ readme, help: h, version, date, exists: ex }),
     full: G.llmsFullTxt({ readme, help: h, version, date, exists: ex }),
     preface: G.llmsFullPreface({ readme, help: h, version, date, exists: ex }),
   }
@@ -196,6 +196,130 @@ describe('the guide', () => {
 
   it('8. the composer throws on a README section it does not know', () => {
     expect(() => G.llmsFullTxt({ ...input, readme: `${readme}\n## Something new\n\nText.\n` })).toThrow(/Something new/)
+  })
+
+  // ---- what the app gives, and who made it (0.11.2). Written before the wording was put in. Three marks were then
+  // rewritten on the design critic's points, before the build was judged: the page's description is plain words that
+  // end with the caution (not the abbreviations); the note of what the app gives is the last of the start screen's
+  // notes, so that the caution stays in view; the contact line says that issues are public. Do not weaken.
+
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const startScreen = () => /<section id="empty">([\s\S]*?)<\/section>/.exec(indexHtml)![1]
+
+  it('10. what the app gives is one line, the same on the start screen, in the page description, the README and llms.txt', () => {
+    const g = G.givesText(help, exists)
+    expect(g.length).toBeGreaterThan(40)
+    expect(g.length).toBeLessThan(200) // a line, not a paragraph
+    expect(g.endsWith('.')).toBe(true)
+    expect(G.getBlock(indexHtml, 'gives')).toContain(`>What it gives: ${esc(g)}</li>`)
+    // the page's description: plain words for a search result, ending with the caution; its GAP sentence goes with Scores
+    const d = G.metaDescription(help, exists)
+    const meta = G.getBlock(indexHtml, 'meta')!
+    expect(meta).toContain(`<meta name="description" content="${esc(d)}" />`)
+    expect(meta).toContain(`<meta property="og:description" content="${esc(d)}" />`)
+    expect(meta).toContain('<meta property="og:title" content="Spine Angles" />')
+    expect(d).toMatch(/pelvic incidence/)
+    expect(d).toMatch(/on a phone photo of a spine radiograph\./)
+    expect(d.endsWith('Approximate; not a medical device.')).toBe(true)
+    expect(d.length).toBeLessThanOrEqual(220)
+    for (const sentence of help.describe ?? []) if (/GAP|score/i.test(sentence.text)) expect(sentence.needs, sentence.text).toBe('src/scores.ts')
+    const dNoScores = G.metaDescription(help, (p) => p !== 'src/scores.ts' && exists(p))
+    expect(dNoScores).not.toMatch(/GAP|score/i)
+    expect(dNoScores.endsWith('Approximate; not a medical device.')).toBe(true)
+    expect(G.getBlock(readme, 'about')).toContain(`**What it gives:** ${g}`)
+    expect(G.llmsTxt({ readme, help, version, date, exists })).toContain(`\n- What it gives: ${g}\n`)
+    expect(G.llmsFullTxt(input)).toContain(`\n- What it gives: ${g}\n`)
+    // the README opens with the same first line as the page's description
+    expect(readme.split('\n')[2].startsWith(G.TAGLINE)).toBe(true)
+    // on the start screen it is the last of the notes: below the main button, and after the caution, which stays in view
+    const start = startScreen()
+    expect(start.indexOf('id="btn-open-big"')).toBeGreaterThan(0)
+    expect(start.indexOf('id="btn-open-big"')).toBeLessThan(start.indexOf('id="note-gives"'))
+    const notes = /<ul>([\s\S]*?)<\/ul>/.exec(start)![1]
+    const lis = [...notes.matchAll(/<li[^>]*>/g)].map((m) => m[0])
+    expect(lis.length).toBe(4)
+    expect(lis[lis.length - 1]).toContain('id="note-gives"')
+    expect(notes.indexOf('not for diagnostic use')).toBeLessThan(notes.indexOf('id="note-gives"'))
+    // in the README it comes before the link to the app and before the caution, which is still there
+    expect(readme.indexOf('**What it gives:**')).toBeLessThan(readme.indexOf('**Open it here:'))
+    expect(readme).toContain('not a medical device')
+  })
+
+  it('11. every phrase of what the app gives is backed by the app, and it claims nothing the app lacks', () => {
+    const g = G.givesText(help, exists)
+    const d = G.metaDescription(help, exists)
+    const keys = MEASURE_GROUPS.flatMap((x) => x.items).map((d) => d.key)
+    const sag = read('src/sagittal.ts')
+    const names = new Set(G.included(help, exists).buttons.map((b) => b.name))
+    // a term in the line, and what must be in the app for it
+    const backing: [RegExp, () => boolean, string][] = [
+      [/\bPI\b/, () => keys.includes('PI'), 'PI'],
+      [/\bPT\b/, () => keys.includes('PT'), 'PT'],
+      [/\bSS\b/, () => keys.includes('SS'), 'SS'],
+      [/\bLL\b/, () => keys.includes('LL'), 'LL'],
+      [/PI−LL/, () => keys.includes('PI-LL'), 'PI−LL'],
+      [/\bL1\b|L1PA/, () => keys.includes('L1PA'), 'L1 pelvic angle'],
+      [/\bT4\b|T4PA/, () => keys.includes('T4PA'), 'T4 pelvic angle'],
+      [/\bT1\b|TPA|T1PA/, () => keys.includes('TPA'), 'T1 pelvic angle'],
+      [/global tilt/i, () => keys.includes('GT'), 'global tilt'],
+      [/Cobb/, () => keys.some((k) => /Cobb/.test(k)), 'Cobb'],
+      [/GAP/, () => exists('src/scores.ts') && /export function gapScore\b/.test(read('src/scores.ts')), 'the GAP score'],
+      [/Schwab/, () => /Schwab \$\{schwabPT\(|Schwab \$\{schwabPILL\(/.test(sag) || /`Schwab /.test(sag), 'Schwab modifiers'],
+      [/age-adjusted/, () => (sag.match(/age target ≈/g) ?? []).length >= 2, 'age-adjusted targets'],
+      [/PSO/, () => names.has('PSO'), 'PSO'],
+      [/cage/i, () => names.has('Cage'), 'Cage'],
+    ]
+    let found = 0
+    for (const [term, there, what] of backing) {
+      if (!term.test(g) && !term.test(d)) continue
+      if (term.test(g)) found++
+      expect(there(), what).toBe(true)
+    }
+    expect(found).toBeGreaterThanOrEqual(8)
+    // every word that looks like a named measure or framework (capitals or a digit) is one of the terms above
+    // ("SRS-Schwab" is the same backing as "Schwab": the critic's wording, which says whose modifiers they are)
+    const known = /^(PI|PT|SS|LL|PI−LL|L1|T4|T1|L1PA|T4PA|TPA|T1PA|GAP|Schwab|SRS-Schwab|PSO|Cobb)$/
+    for (const w of g.split(/[^A-Za-z0-9−-]+/).filter((x) => /[A-Z0-9]/.test(x))) expect(known.test(w), w).toBe(true)
+    const plainStart = /^(Measure|Gives|Approximate)$/ // a sentence's first word
+    for (const w of d.split(/[^A-Za-z0-9−-]+/).filter((x) => /[A-Z0-9]/.test(x))) expect(known.test(w) || plainStart.test(w), w).toBe(true)
+    // the Schwab modifiers are named as the two the app gives, never as the whole classification
+    if (/Schwab/.test(d)) expect(d).toMatch(/the SRS-Schwab PT and PI−LL modifiers/)
+    expect((g + d).match(/Schwab/g)!.length).toBe((g + d).match(/SRS-Schwab (PT and PI−LL modifiers|modifiers and age-adjusted targets for PT and PI−LL)/g)!.length)
+    expect(g).toMatch(/SRS-Schwab modifiers and age-adjusted targets for PT and PI−LL/)
+    // nothing that needs a scale, no whole classification, no clinical claim
+    for (const text of [g, d]) expect(text).not.toMatch(/SVA|\bmm\b|\bcm\b|length|classif|diagnos|validat|accura|automat|plan/i)
+    // and the GAP phrase goes with its file
+    for (const ph of help.gives ?? []) if (/GAP|score/i.test(ph.text)) expect(ph.needs, ph.text).toBe('src/scores.ts')
+  })
+
+  it('12. the maker is named once, shown on the start screen, in How to use, the README and llms.txt; the caution and the copyright stay', () => {
+    const by = help.madeBy!
+    expect(by.text).toBe('Made by Ifije Ohiorhenuan, MD, spine surgeon.')
+    expect(by.contactLead).toBe('Questions or problems:')
+    expect(by.contactLink).toBe('open an issue on GitHub')
+    expect(by.contactNote).toBe('Issues are public: no patient pictures or details.')
+    expect(G.ISSUES_URL).toBe('https://github.com/ifije/spine-angles/issues')
+    expect(G.getBlock(indexHtml, 'made-by')).toContain(`>${by.text}</span>`)
+    const helpBlock = G.getBlock(indexHtml, 'help')!
+    expect(helpBlock).toContain(`>${by.text}</p>`)
+    expect(helpBlock).toContain(`${by.contactLead} <a href="${G.ISSUES_URL}" target="_blank" rel="noopener">${by.contactLink}</a>. ${by.contactNote}</p>`)
+    expect(G.getBlock(readme, 'about')).toContain(`${by.text} ${by.contactLead} [${by.contactLink}](${G.ISSUES_URL}). ${by.contactNote}\n`)
+    const llms = G.llmsTxt({ readme, help, version, date, exists })
+    expect(llms).toContain(`\n- ${by.text} ${by.contactLead} ${by.contactLink} (${G.ISSUES_URL}). ${by.contactNote}\n`)
+    // the name is said once in each place, not scattered
+    for (const [where, text] of [['README', readme], ['llms.txt', llms], ['the start screen', startScreen()]] as const) {
+      expect(text.split('Ohiorhenuan').length - 1, where).toBe(1)
+    }
+    // on the start screen: under the first line, above the main button; the cautions are still there
+    const start = startScreen()
+    expect(start.indexOf('Quick angle measurements')).toBeLessThan(start.indexOf('id="made-by"'))
+    expect(start.indexOf('id="made-by"')).toBeLessThan(start.indexOf('id="btn-open-big"'))
+    expect(start).toContain('not for diagnostic use')
+    expect(llms).toContain('Not a medical device')
+    expect(readme).toMatch(/> Measurements made on a photograph are approximate\. This is a convenience tool, not a medical device/)
+    // the copyright is the company's, as before; the maker's line claims no endorsement, employer or approval
+    expect(readme).toContain('Copyright (C) 2026 Wolfray Applied Technologies, LLC.')
+    expect(by.text).not.toMatch(/hospital|university|approved|endorsed|certified/i)
   })
 
   it("9. llms.txt's privacy fact has the README Privacy section's first sentence word for word", () => {

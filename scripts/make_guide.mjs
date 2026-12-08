@@ -39,6 +39,6 @@ if (stale.length) {
 }
 
 const readme = read('README.md')
-writeFileSync(at('public/llms.txt'), llmsTxt({ readme, version, date }))
+writeFileSync(at('public/llms.txt'), llmsTxt({ readme, help, version, date, exists }))
 writeFileSync(at('public/llms-full.txt'), llmsFullTxt({ readme, help, version, date, exists }))
 console.log(`public/llms.txt, public/llms-full.txt: the guide for AI assistants, version ${version}, ${date}`)

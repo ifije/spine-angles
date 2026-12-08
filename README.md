@@ -2,6 +2,12 @@
 
 Quick angle measurements on a phone photo of a spine radiograph. Take a picture of the screen, tap a few landmarks, read the angles. No DICOM files, no account, nothing to install from an app store.
 
+<!-- generated:about begin: made from src/help.json by scripts/make_guide.mjs --write. Do not edit by hand. -->
+**What it gives:** PI, PT, SS, LL and PI−LL; the L1, T4 and T1 pelvic angles (L1PA, T4PA, T1PA); the GAP score; SRS-Schwab modifiers and age-adjusted targets for PT and PI−LL; PSO and cage angles, before and after.
+
+Made by Ifije Ohiorhenuan, MD, spine surgeon. Questions or problems: [open an issue on GitHub](https://github.com/ifije/spine-angles/issues). Issues are public: no patient pictures or details.
+<!-- generated:about end -->
+
 **Open it here: https://ifije.github.io/spine-angles/**
 
 > Measurements made on a photograph are approximate. This is a convenience tool, not a medical device, and is not for diagnostic use.
@@ -174,7 +180,7 @@ This is exactly what the app works out from the landmarks; nothing else goes int
 | Thoracic kyphosis T4–T12 (TK) | T4 superior endplate, T12 inferior endplate | The T4 superior and T12 inferior endplates: T4's slope minus T12's | + when kyphotic (the two lines meet in front of the spine) |
 | L1 pelvic angle (L1PA) | Hip axis, S1 superior endplate, L1 body centre | At the hip axis: the line to the L1 body centre and the line to the S1 endplate's midpoint | + when the L1 line lies in front of the S1 line |
 | T4 pelvic angle (T4PA) | Hip axis, S1 superior endplate, T4 body centre | At the hip axis: the line to the T4 body centre and the line to the S1 endplate's midpoint | + when the T4 line lies in front of the S1 line |
-| T1 pelvic angle (TPA) | Hip axis, S1 superior endplate, T1 body centre | At the hip axis: the line to the T1 body centre and the line to the S1 endplate's midpoint | + when the T1 line lies in front of the S1 line |
+| T1 pelvic angle (TPA, also written T1PA) | Hip axis, S1 superior endplate, T1 body centre | At the hip axis: the line to the T1 body centre and the line to the S1 endplate's midpoint | + when the T1 line lies in front of the S1 line |
 | Global tilt | Hip axis, S1 superior endplate, C7 body centre | At the S1 endplate's midpoint: the line from the hip axis through that midpoint, carried on upwards, and the line from that midpoint to the C7 body centre | + when C7 lies in front of the carried-on line |
 | T1 slope | T1 superior endplate | The T1 superior endplate and the horizontal (its slope) | + when its front end is lower |
 | C2–C7 lordosis | C2 and C7 inferior endplates | The C2 and C7 inferior endplates: C7's slope minus C2's | + when lordotic; a negative value is marked "kyphotic" |

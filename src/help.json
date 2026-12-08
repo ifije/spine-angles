@@ -1,4 +1,40 @@
 {
+  "gives": [
+    {
+      "text": "PI, PT, SS, LL and PI−LL"
+    },
+    {
+      "text": "the L1, T4 and T1 pelvic angles (L1PA, T4PA, T1PA)"
+    },
+    {
+      "text": "the GAP score",
+      "needs": "src/scores.ts"
+    },
+    {
+      "text": "SRS-Schwab modifiers and age-adjusted targets for PT and PI−LL"
+    },
+    {
+      "text": "PSO and cage angles, before and after"
+    }
+  ],
+  "describe": [
+    {
+      "text": "Measure pelvic incidence, pelvic tilt, lordosis and the pelvic angles on a phone photo of a spine radiograph."
+    },
+    {
+      "text": "Gives the GAP score and the SRS-Schwab PT and PI−LL modifiers.",
+      "needs": "src/scores.ts"
+    },
+    {
+      "text": "Approximate; not a medical device."
+    }
+  ],
+  "madeBy": {
+    "text": "Made by Ifije Ohiorhenuan, MD, spine surgeon.",
+    "contactLead": "Questions or problems:",
+    "contactLink": "open an issue on GitHub",
+    "contactNote": "Issues are public: no patient pictures or details."
+  },
   "quickStart": [
     {
       "title": "Open a photo.",

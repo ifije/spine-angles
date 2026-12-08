@@ -14,6 +14,8 @@ See [PLAN.md](PLAN.md) for the full plan. Live at https://ifije.github.io/spine-
 - [x] The start screen scrolls by one finger when it is taller than the screen (0.11.1): it could not be moved at all, so on a short phone Credits and the detector file's section were out of reach
 - [x] Canvas viewer: pinch-zoom, pan, rotate, flip, brightness/contrast/invert
 - [x] Level (fine rotation) for tilted photos
+- [x] What the app gives, and who made it (0.11.2): one line of what it gives (the last note on the start screen, the top of the README, `llms.txt`), the app in plain words for search results, link previews and the home screen, and the maker's name with a link to the issues page (start screen, the foot of How to use, the README). All from `src/help.json` (`gives`, `describe`, `madeBy`); the GitHub description is set by hand and must follow
+- [ ] Cite the sources of the age-adjusted targets (Lafage), the expected L1PA (Hills) and the TPA figure in the README, each checked against the paper first
 - [x] Geometry module with unit tests
 - [x] Loupe and draggable points
 - [x] Tools: Cobb, three-point angle, slope to horizontal/vertical (under one Tools button since 0.8.1)
