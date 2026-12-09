@@ -1435,16 +1435,35 @@ function measureName(m: Measure): string {
   return `${TOOL_NAME[m.kind]} ${n}`
 }
 
+/**
+ * Sets what a bar holds without taking out a control that stays. A slider must not leave the page while it is in use:
+ * Firefox then never ends the drag, and at the next mouse move puts back the value from before it (found 2026-12-08).
+ * Controls that stay are stepped over where they are; the others are taken out, and the new ones put in around them.
+ */
+function setChildren(parent: HTMLElement, wanted: Node[]) {
+  const keep = new Set(wanted)
+  for (const c of [...parent.childNodes]) if (!keep.has(c)) c.remove()
+  let at: ChildNode | null = parent.firstChild
+  for (const n of wanted) {
+    if (n === at) at = at.nextSibling
+    else parent.insertBefore(n, at)
+  }
+}
+
 function updateHint() {
   const hint = $('hint')
-  const actions = $('hint-actions')
+  const bar = $('hint-actions')
+  // No slide can be under way once the sliders are out of the page: a lift that was never reported must not hold the bar.
+  if (planSliding && !psoSlider.isConnected && !cageSlider.isConnected) planSliding = false
   if (planSliding && planTool(tool)) {
     const w = wedge()
     if (tool === 'pso' && isWedge(w)) $('hint-text').textContent = psoText(w)
     if (tool === 'cage' && cageSel !== null && cagesOf()[cageSel]) $('hint-text').textContent = cageText(cageSel)
     return
   }
-  actions.replaceChildren()
+  // Gathered here and put in place at the end (setChildren), so that a slider which stays is never taken out.
+  const want: Node[] = []
+  const actions = { append: (...n: Node[]) => void want.push(...n) }
   const more = $('hint-more')
   more.replaceChildren()
   hint.classList.remove('two', 'more')
@@ -1537,6 +1556,7 @@ function updateHint() {
       }))
     }
   }
+  setChildren(bar, want)
   $('hint-text').textContent = text
   hint.hidden = !text
 }
@@ -2662,7 +2682,12 @@ $('btn-share').addEventListener('click', async () => {
 })
 
 document.addEventListener('keydown', (e) => {
-  if ((e.target as HTMLElement).tagName === 'INPUT') return
+  // Typing in a field is left alone. A plan's slider is not typing: it now stays in the bar and keeps the keyboard
+  // after a drag, and Ctrl+Z and Escape must still work then (its own keys, the arrows, are not handled here).
+  const from = e.target as HTMLElement
+  if (from.tagName === 'INPUT' && from !== psoSlider && from !== cageSlider) return
+  // While a slider is being dragged no key acts on the plan beneath it (Escape would take the slider out mid-drag).
+  if (planSliding) return
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault()
     undo()
