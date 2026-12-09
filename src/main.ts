@@ -669,6 +669,12 @@ function removePso() {
   refresh()
 }
 
+/** Delete on the PSO's bar: the wedge goes as from Results' ✕ (one undo step, the tool closes), and the user is told. */
+function deletePso() {
+  removePso()
+  toast('PSO deleted. Undo brings it back.')
+}
+
 /** A finger is on a plan's slider: the hint bar is not rebuilt under it (iOS can drop a drag whose element is moved). */
 let planSliding = false
 /** The closing slider lives in the hint bar. It is made once, so that redrawing the hint never takes it from under a finger. */
@@ -1484,21 +1490,22 @@ function updateHint() {
       actions.append(button('Cancel', armPso))
     } else if (!isWedge(w)) {
       text = w === 'thin' ? 'PSO: the two cuts lie on one line. Drag a back point.' : 'PSO: the wedge should open towards the back. Put the hinge at the front, both back points behind it.'
-      actions.append(button('Remove', removePso, 'danger'), button('Done', finishPlan))
+      actions.append(button('Delete', deletePso, 'danger'), button('Done', finishPlan))
     } else {
       text = psoText(w)
-      // − and + beside the text, a degree at a time; the slider and Done on the line below.
+      // Delete beside the text, as the cage's; −, the slider, + (a degree at a time) and Done on the line below.
       hint.classList.add('two', 'more')
+      more.append(button('Delete', deletePso, 'danger'))
       const stop = psoStop(psoCorr(), w.deg)
-      for (const [label, by, name] of [['−', -1, 'One degree less'], ['+', 1, 'One degree more']] as const) {
+      const [less, plus] = ([['−', -1, 'One degree less'], ['+', 1, 'One degree more']] as const).map(([label, by, name]) => {
         const b = button(label, () => stepPso(by), 'step')
         b.setAttribute('aria-label', name)
         b.disabled = by < 0 ? stop === 0 : stop >= psoStops(w.deg)
-        more.append(b)
-      }
+        return b
+      })
       psoSlider.max = String(psoStops(w.deg))
       psoSlider.value = String(stop)
-      actions.append(psoSlider, button('Done', finishPlan))
+      actions.append(less, psoSlider, plus, button('Done', finishPlan))
     }
   } else if (src && tool === 'cage') {
     const cages = cagesOf()

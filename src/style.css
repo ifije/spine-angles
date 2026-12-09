@@ -228,6 +228,8 @@ button.big { min-height: 52px; padding: 0 22px; font-size: 17px; border-radius: 
 #hint-more:empty { display: none; }
 #hint-more button { min-height: 40px; padding: 0 12px; }
 #hint.two.more #hint-text { flex: 1 1 0; min-width: 0; }
+/* The PSO's slider between − and + (0.11.5): from no width it takes the room left, so the row fits 320 points. */
+#hint.two #hint-actions #in-pso { width: 0; }
 /* Before and after in Results' plan section. */
 #results-body .res.plan .val { white-space: nowrap; }
 

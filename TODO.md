@@ -18,6 +18,7 @@ See [PLAN.md](PLAN.md) for the full plan. Live at https://ifije.github.io/spine-
 - [ ] Cite the sources of the age-adjusted targets (Lafage), the expected L1PA (Hills) and the TPA figure in the README, each checked against the paper first
 - [x] Geometry module with unit tests
 - [x] PSO in degrees (0.11.3): the closing slider counts the degrees of correction added, from 0 to the wedge as drawn, with − and + for one degree; Results count the correction where the slider stands
+- [x] Delete on the PSO's bar (0.11.5): a red Delete beside the text removes the wedge (Undo brings it back); −, the slider, + and Done on the line below, the cage bar's shape
 - [x] Loupe and draggable points
 - [x] Tools: Cobb, three-point angle, slope to horizontal/vertical (under one Tools button since 0.8.1)
 - [x] Undo, delete, clear
