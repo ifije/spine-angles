@@ -187,6 +187,8 @@ button.big { min-height: 52px; padding: 0 22px; font-size: 17px; border-radius: 
   -webkit-backdrop-filter: blur(8px);
 }
 #hint-text { flex: 1; font-size: 14px; }
+/* Under the open Tools chooser the line is not shown (one thing at a time); nothing moves, and it is back as it was. */
+#hint.under-menu { visibility: hidden; }
 
 /* The automatic guess's line on the photo screen: it stays while the guess waits, runs or failed. */
 #wait-line {

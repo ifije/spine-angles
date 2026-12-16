@@ -144,6 +144,9 @@ let guessing = false
 
 type SheetId = 'adjust' | 'guided' | 'results'
 let sheet: SheetId | null = null
+/** The panel is sliding away after a swipe down (or a tap on its handle): the timer that closes it, or 0. Until then it is
+ *  shown but counts as closed, so a bar button tapped meanwhile opens its own panel; opening anything cancels the close. */
+let sheetClosing = 0
 
 let W = 0
 let H = 0
@@ -471,14 +474,22 @@ function undo() {
   doc = s.doc
   // The cage that was chosen then (a cage deleted and brought back is chosen again, not the one now in its place).
   if (s.cageSel !== undefined) cageSel = s.cageSel
-  replacing = tool === 'guided' ? s.replacing ?? null : null
   const partial = doc.measures.find((m) => !isDone(m))
   if (partial) {
     activeId = partial.id
     tool = partial.kind
   } else {
     activeId = null
+    // A part-placed wedge or cage comes back with its tool, as a part-placed measurement does: a stray tap on Guided or
+    // Results half-way through one costs one Undo.
+    if (doc.pso && doc.pso.length < 3) tool = 'pso'
+    else if (cagesOf().some((g) => g.pts.length < 4)) tool = 'cage'
+    // And a part-placed landmark brings Guided's prompts back at it, when the prompts' steps hold it and it is not
+    // skipped (so that the prompts then have a current step: a skipped one would end them at once and drop it again).
+    else if (steps.some((id) => doc.features[id] && !isComplete(doc.features, id) && !skipped.has(id))) tool = 'guided'
   }
+  // After the tool is known: a landmark being placed again belongs to Guided's prompts only.
+  replacing = tool === 'guided' ? s.replacing ?? null : null
   if (selected !== null && !doc.measures.some((m) => m.id === selected)) selected = null
   if (cageSel !== null && cageSel >= cagesOf().length) cageSel = cagesOf().length ? cagesOf().length - 1 : null
   // A measuring tool brought back by undo works on the photo as it is; undone past a plan tool's placing, the plan shows
@@ -486,6 +497,10 @@ function undo() {
   if (placing()) openPlan(planTool(tool))
   else if (planTool(tool) && reopen) showPlanAgain(false)
   syncAdjustInputs()
+  // One thing at a time on the bottom bar: Undo closes the Tools chooser (as a touch on its button does), and a tool it
+  // brings out closes Guided's or Results' panel (Adjust may stay).
+  setToolMenu(false)
+  if (tool && (sheet === 'guided' || sheet === 'results')) openSheet(null)
   // Undone past everything the prompts asked for: the prompts are over.
   if (tool === 'guided' && !currentStep()) return finishGuided()
   refresh()
@@ -560,6 +575,39 @@ function showPlanAgain(newWedge: boolean) {
   reopen = null
 }
 
+/** A slide under way on a plan's slider is ended as a lifted finger ends it: one undo step, if it changed the plan. */
+function endSlide() {
+  if (psoBefore !== null && psoBefore !== snapshot()) pushUndo(psoBefore)
+  if (cageBefore !== null && cageBefore !== snapshot()) pushUndo(cageBefore)
+  psoBefore = null
+  cageBefore = null
+  planSliding = false
+}
+
+/**
+ * Put away whatever tool is out, quietly: no panel of its own opens (Guided's and Results' buttons open theirs). A slide
+ * under way ends first; a part-placed thing goes, as when another tool is chosen (one undo step, and Undo brings it back
+ * with its tool); a plan part-way through placing shows again as it was; everything finished stays. The same state as
+ * Done or Cancel leaves (finishPlan, finishGuided, armTool), without what they open.
+ */
+function putAway() {
+  if (!tool) return
+  endSlide()
+  if (planTool(tool)) {
+    if (placing()) showPlanAgain(false)
+    cageNew = false
+  }
+  // Before `replacing` is cleared, as finishGuided does: the undo step keeps a landmark still waiting to be placed again.
+  dropPartials()
+  if (tool === 'guided') {
+    replacing = null
+    selectedFeature = null
+  }
+  if (measureTool(tool)) selected = null
+  tool = null
+  activeId = null
+}
+
 function armTool(kind: ToolKind) {
   if (!src) return toast('Choose a photo first')
   const wasOn = tool === kind
@@ -569,6 +617,7 @@ function armTool(kind: ToolKind) {
   tool = wasOn ? null : kind
   activeId = null
   selected = null
+  setToolMenu(false)
   openSheet(null)
   refresh()
   // The other lines are hidden while a measurement is placed; say so when there are any.
@@ -610,6 +659,7 @@ function armPlan(which: 'pso' | 'cage') {
   if (placing()) openPlan(true)
   else if (which === 'cage') cageShown = true
   else psoShown = true
+  setToolMenu(false)
   openSheet(null)
   refresh()
   if (doc.measures.length || Object.keys(doc.features).length) toast('Landmarks hidden while you plan; Done brings them back')
@@ -688,6 +738,9 @@ psoSlider.value = '0'
 psoSlider.setAttribute('aria-label', 'How far the wedge is closed')
 let psoBefore: string | null = null
 psoSlider.addEventListener('input', () => {
+  // Only while its tool is out and the chooser is closed: a finger left on it, or the keyboard left on it (Firefox and
+  // Safari on a Mac keep it there after a click on Tools), must not change the plan unseen. The next redraw puts it right.
+  if (tool !== 'pso' || !toolMenu.hidden) return
   const w = wedge()
   if (!isWedge(w)) return
   if (psoBefore === null) psoBefore = snapshot()
@@ -833,6 +886,8 @@ cageSlider.step = '1'
 cageSlider.setAttribute('aria-label', 'The disc angle the cage sets')
 let cageBefore: string | null = null
 cageSlider.addEventListener('input', () => {
+  // As the PSO's: only while its tool is out and the chooser is closed.
+  if (tool !== 'cage' || !toolMenu.hidden) return
   const i = cageSel
   if (i === null || !cagesOf()[i]) return
   if (cageBefore === null) cageBefore = snapshot()
@@ -900,6 +955,7 @@ function placeLandmarks(ids: FeatureId[], title: string, again: FeatureId | null
   // The landmark being placed again is drawn heavier until it is replaced.
   selectedFeature = again
   tool = 'guided'
+  setToolMenu(false)
   openSheet(null)
   refresh()
 }
@@ -1986,16 +2042,35 @@ function renderNotYet(body: HTMLElement, anyShown: boolean) {
 }
 
 function openSheet(id: SheetId | null) {
+  // A swipe-down close still under way gives way to what is shown now (it would otherwise close a panel opened meanwhile).
+  if (sheetClosing) {
+    clearTimeout(sheetClosing)
+    sheetClosing = 0
+    $('sheet').style.transition = ''
+    $('sheet').style.transform = ''
+  }
   sheet = id
+  // One thing at a time on the bottom bar: a panel shown closes the Tools chooser.
+  if (id) setToolMenu(false)
   $('sheet').hidden = !id
   for (const s of ['adjust', 'guided', 'results'] as const) $(`sheet-${s}`).hidden = s !== id
   // A measurement's own panel belongs to one plane, so the switch is shown with the list only.
   $('plane-tabs').hidden = !(id === 'results' || (id === 'guided' && !panelKey))
 }
 
+/** Whether panel id is open, for a button that opens or closes it: one sliding away after a swipe down counts as closed. */
+const sheetOpen = (id: SheetId) => sheet === id && !sheetClosing
+
+/**
+ * A panel's button: it closes its own panel, or opens it in place of another. Guided's list and Results are one thing at a
+ * time with the tools: opened, they put away whatever tool is out (Adjust does not, so brightness can be set while placing
+ * points). Opening or closing is decided from the state before the tap.
+ */
 function toggleSheet(id: SheetId) {
   if (id !== 'results' && !src) return toast('Choose a photo first')
-  openSheet(sheet === id ? null : id)
+  const open = sheetOpen(id)
+  if (!open && id !== 'adjust') putAway()
+  openSheet(open ? null : id)
   refresh()
 }
 
@@ -2011,12 +2086,15 @@ function refresh() {
   $<HTMLButtonElement>('btn-undo').disabled = !undoStack.length
   for (const id of ['btn-adjust', 'btn-clear', 'btn-share']) $<HTMLButtonElement>(id).disabled = !has
   $('btn-adjust').classList.toggle('on', sheet === 'adjust')
+  // One button lit on the bottom bar. While the chooser is open it is the one thing: only Tools is lit (its own buttons
+  // still mark the tool that is out underneath). Enhance waiting with no tool out lights Tools too (enhanceRefresh).
+  const menu = !toolMenu.hidden
   document.querySelectorAll<HTMLElement>('#tools [data-tool]').forEach((b) => {
     const t = b.dataset.tool
-    b.classList.toggle('on', t === tool || (t === 'guided' && sheet === 'guided'))
+    b.classList.toggle('on', (!menu || toolMenu.contains(b)) && (t === tool || (t === 'guided' && sheet === 'guided')))
   })
-  $('btn-results').classList.toggle('on', sheet === 'results')
-  $('btn-tools').classList.toggle('on', !toolMenu.hidden || tool === 'cobb' || tool === 'angle3' || tool === 'slope')
+  $('btn-results').classList.toggle('on', !menu && sheet === 'results')
+  $('btn-tools').classList.toggle('on', menu || measureTool(tool))
   document.querySelectorAll<HTMLElement>('#plane-tabs [data-plane]').forEach((b) => b.classList.toggle('on', b.dataset.plane === plane))
   $('empty').hidden = has
   enhanceRefresh()
@@ -2063,6 +2141,10 @@ async function openPhoto(file: Blob) {
   }
   doc = { measures: [], features: {}, tilt: 0 }
   undoStack = []
+  // A slide whose end was never reported holds a record of the old photo's marks: it goes with the undo list.
+  psoBefore = null
+  cageBefore = null
+  planSliding = false
   tone = { brightness: 1, contrast: 1, invert: false }
   tool = null
   psoShown = true
@@ -2108,8 +2190,11 @@ function transformPhoto(next: HTMLCanvasElement, map: (p: Pt) => Pt) {
   for (const f of FEATURES) if (doc.features[f.id]) doc.features[f.id] = doc.features[f.id]!.map(map)
   if (doc.pso) doc.pso = doc.pso.map(map)
   for (const g of cagesOf()) g.pts = g.pts.map(map)
-  // Earlier snapshots refer to the old orientation.
+  // Earlier snapshots refer to the old orientation (and so does a slide's record of before, if its end was never reported).
   undoStack = []
+  psoBefore = null
+  cageBefore = null
+  planSliding = false
   fit()
   refresh()
 }
@@ -2146,10 +2231,13 @@ stage.addEventListener('drop', (e) => {
   let tracking = false
   let dragging = false
 
+  // The panel slides away, then closes; a panel opened meanwhile cancels the close (openSheet), so it is not closed with it.
   const closeSheet = () => {
+    if (sheetClosing) return
     sheetEl.style.transition = 'transform 0.16s ease-in'
     sheetEl.style.transform = 'translateY(100%)'
-    window.setTimeout(() => {
+    sheetClosing = window.setTimeout(() => {
+      sheetClosing = 0
       sheetEl.style.transition = ''
       sheetEl.style.transform = ''
       openSheet(null)
@@ -2456,11 +2544,22 @@ $('btn-detector-remove').addEventListener('click', async () => {
 })
 $('btn-clear').addEventListener('click', clearAll)
 $('btn-adjust').addEventListener('click', () => toggleSheet('adjust'))
-$('btn-results').addEventListener('click', () => toggleSheet('results'))
+// The bottom bar's buttons first close the Tools chooser: a button worked from the keyboard (Enter or Space) makes no
+// pointer event, so the chooser's close-on-touch below never runs for it. What the button then does is decided from the
+// tool and the panel as they were before the tap.
+$('btn-results').addEventListener('click', () => {
+  setToolMenu(false)
+  toggleSheet('results')
+})
 
 document.querySelectorAll<HTMLElement>('#tools [data-tool]').forEach((b) => {
   b.addEventListener('click', () => {
     const t = b.dataset.tool as ToolKind | 'guided' | 'pso' | 'cage'
+    const wasOpen = setToolMenu(false)
+    // Under the open chooser, the bar's PSO, Cage or Guided is not lit even when its own tool is out underneath: pressed,
+    // it brings that tool back as it was (the chooser closes, nothing more), rather than putting it away. Here is the one
+    // place this is decided, for a touch, a mouse and a key alike (the close-on-touch below leaves these buttons to it).
+    if (wasOpen && !toolMenu.contains(b) && t === tool) return refresh()
     if (t === 'pso') return armPso()
     if (t === 'cage') return armCage()
     if (t !== 'guided') return armTool(t)
@@ -2469,8 +2568,9 @@ document.querySelectorAll<HTMLElement>('#tools [data-tool]').forEach((b) => {
       openSheet(null)
       refresh()
     } else {
-      // The bottom bar always opens the list; a measurement's panel is reached from it.
-      if (sheet !== 'guided') panelKey = null
+      // The bottom bar always opens the list; a measurement's panel is reached from it. Its list puts away a tool that
+      // is out (toggleSheet).
+      if (!sheetOpen('guided')) panelKey = null
       toggleSheet('guided')
     }
   })
@@ -2478,10 +2578,28 @@ document.querySelectorAll<HTMLElement>('#tools [data-tool]').forEach((b) => {
 
 // ---------------------------------------------------------------- the Tools chooser
 
-/** Open or close the Tools chooser, over the Tools button and inside the screen. */
+/**
+ * Open or close the Tools chooser, over the Tools button and inside the screen. While it is open it is the one thing on
+ * the bottom bar: an open panel closes (Adjust, Guided or Results), only Tools is lit, and the line over the photo is not
+ * shown. A tool that is out stays out underneath with all it has placed, and is back as it was when the chooser closes
+ * with nothing chosen.
+ */
 function showToolMenu(open: boolean) {
-  if (open === !toolMenu.hidden) return
+  if (!setToolMenu(open)) return
+  if (open) {
+    // A finger still on a plan's slider: its slide ends here, as a lifted finger ends it.
+    endSlide()
+    openSheet(null)
+  }
+  refresh()
+}
+
+/** The chooser opened or closed, and the line over the photo hidden under it, without drawing again; true if it changed. */
+function setToolMenu(open: boolean): boolean {
+  if (open === !toolMenu.hidden) return false
   toolMenu.hidden = !open
+  // Hidden by visibility, not `hidden`: nothing moves, and the line keeps what it holds (a slider stays in the page).
+  $('hint').classList.toggle('under-menu', open)
   const b = $('btn-tools')
   b.setAttribute('aria-expanded', String(open))
   if (open) {
@@ -2489,7 +2607,7 @@ function showToolMenu(open: boolean) {
     const left = b.offsetLeft + b.offsetWidth / 2 - toolMenu.offsetWidth / 2
     toolMenu.style.left = `${Math.max(6, Math.min(left, room - toolMenu.offsetWidth - 6))}px`
   }
-  refresh()
+  return true
 }
 
 $('btn-tools').addEventListener('click', () => {
@@ -2500,12 +2618,17 @@ $('btn-tools').addEventListener('click', () => {
 toolMenu.addEventListener('click', (e) => {
   if ((e.target as HTMLElement).closest('[data-tool]')) showToolMenu(false)
 })
-// A touch anywhere else closes the chooser and does what it would have done; on the photo it does nothing more.
+// A touch anywhere else closes the chooser and does what it would have done; on the photo it does nothing more. The bar's
+// PSO, Cage, Guided and Results close it in their own click handlers instead (PSO, Cage and Guided know whether their
+// tool is the one underneath; for Results, the tool's line does not flash back while the finger is down).
+const closeOnClick = [...document.querySelectorAll<HTMLElement>('#tools > [data-tool], #btn-results')]
 document.addEventListener(
   'pointerdown',
   (e) => {
     const t = e.target as Node
-    if (!toolMenu.hidden && t !== cvOverlay && !toolMenu.contains(t) && !$('btn-tools').contains(t)) showToolMenu(false)
+    if (toolMenu.hidden || t === cvOverlay || toolMenu.contains(t) || $('btn-tools').contains(t)) return
+    if (closeOnClick.some((b) => b.contains(t))) return
+    showToolMenu(false)
   },
   true,
 )
@@ -2773,12 +2896,15 @@ function enhanceOnto(c: CanvasRenderingContext2D) {
 function enhanceRefresh() {
   if (!enhanceReady) return
   if (enhanced && enhanced.photo !== src) enhanced = null
-  if (enhanceArmed && (!src || tool !== enhanceWith)) {
+  // The wait ends with the tool it was chosen with, and when Guided's or Results' panel opens (one thing at a time on the
+  // bottom bar; Adjust may stay open while it waits).
+  if (enhanceArmed && (!src || tool !== enhanceWith || sheet === 'guided' || sheet === 'results')) {
     enhanceArmed = false
     swipe = null
   }
   enhanceBtn.classList.toggle('on', enhanceArmed || !!enhanced)
-  if (enhanceArmed) document.getElementById('btn-tools')?.classList.add('on')
+  // Waiting with no tool out, Tools is the one lit; with a tool out, that tool's button is (PSO or Cage stay lit alone).
+  if (enhanceArmed && !tool) document.getElementById('btn-tools')?.classList.add('on')
 }
 
 /** The strip along the swiped line, enhanced and kept for this photo. */

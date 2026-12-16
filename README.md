@@ -51,6 +51,8 @@ Everything happens on your device. Photos are not uploaded, and no photo is kept
 
 Tap **Tools** and choose one. Tap the one that is out again to put it away; tap anywhere else to close the chooser.
 
+The bottom bar shows one thing at a time: opening **Guided** or **Results** puts away a tool that is out (**Undo** brings back one that was half placed), and while the Tools chooser is open the line over the photo is hidden, coming back as it was when the chooser closes.
+
 | Tool | Taps | Gives |
 |---|---|---|
 | **Cobb** | Both ends of one endplate, then both ends of the other | Angle between the two lines |

@@ -19,6 +19,7 @@ See [PLAN.md](PLAN.md) for the full plan. Live at https://ifije.github.io/spine-
 - [x] Geometry module with unit tests
 - [x] PSO in degrees (0.11.3): the closing slider counts the degrees of correction added, from 0 to the wedge as drawn, with − and + for one degree; Results count the correction where the slider stands
 - [x] Delete on the PSO's bar (0.11.5): a red Delete beside the text removes the wedge (Undo brings it back); −, the slider, + and Done on the line below, the cage bar's shape
+- [x] One thing at a time on the bottom bar (0.11.6, the owner's report that the menus overlapped): one button lit; Guided and Results put away a tool that is out (Undo brings a half-placed wedge, cage or measurement back with its tool); the Tools chooser closes any panel and hides the line under it; the same from the keyboard
 - [x] Loupe and draggable points
 - [x] Tools: Cobb, three-point angle, slope to horizontal/vertical (under one Tools button since 0.8.1)
 - [x] Undo, delete, clear
